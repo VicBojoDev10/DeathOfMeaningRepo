@@ -21,6 +21,19 @@ namespace TDOM.Unity.Combat
         [SerializeField]
         private Animator _animator;
 
+        [Header("Modelos alternos")]
+        [Tooltip("Raíz del modelo original: Idle y ataque de mano.")]
+        [SerializeField]
+        private GameObject _modeloMano;
+
+        [Tooltip("Raíz del modelo Jikotsu 0016: caminar, rayo y mortero. Incluye todos sus hijos.")]
+        [SerializeField]
+        private GameObject _modelo0016;
+
+        [Tooltip("Animator colocado en la raíz o dentro del modelo Jikotsu 0016.")]
+        [SerializeField]
+        private Animator _animator0016;
+
         [Header("Caminar")]
         [Tooltip(
             "El jefe solo camina desde esta fase (en la fase 1 siempre está en Idle y atacando)."
@@ -59,6 +72,14 @@ namespace TDOM.Unity.Combat
             if (_animator == null)
                 _animator = GetComponentInChildren<Animator>();
 
+            if (_modeloMano == null && _animator != null)
+                _modeloMano = _animator.gameObject;
+
+            if (_animator0016 == null && _modelo0016 != null)
+                _animator0016 = _modelo0016.GetComponentInChildren<Animator>(true);
+
+            ActivarModelo(false);
+
             if (_animator == null)
                 Debug.LogWarning(
                     "[BossAnimationDriver] No hay Animator en el jefe; se asigna en el Inspector o como hijo."
@@ -83,21 +104,24 @@ namespace TDOM.Unity.Combat
         // clip todavía: sigue con el flujo actual por tiempo.
         private void AlLanzarAtaque(BossAttackKind ataque, float velocidad)
         {
-            if (_animator == null)
+            bool usaModelo0016 = ataque == BossAttackKind.Especial || ataque == BossAttackKind.InstaKill;
+            ActivarModelo(usaModelo0016);
+            Animator animator = usaModelo0016 ? _animator0016 : _animator;
+            if (animator == null)
                 return;
 
-            _animator.SetFloat(VelocidadAtaqueId, velocidad);
+            animator.SetFloat(VelocidadAtaqueId, velocidad);
 
             switch (ataque)
             {
                 case BossAttackKind.Basico:
-                    _animator.SetTrigger(ManoId);
+                    animator.SetTrigger(ManoId);
                     break;
                 case BossAttackKind.Especial:
-                    _animator.SetTrigger(RayoId);
+                    animator.SetTrigger(RayoId);
                     break;
                 case BossAttackKind.InstaKill:
-                    _animator.SetTrigger(MorteroId);
+                    animator.SetTrigger(MorteroId);
                     break;
             }
         }
@@ -105,7 +129,7 @@ namespace TDOM.Unity.Combat
         // La posición llega por NetworkTransform, así que esto funciona igual en el cliente.
         private void Update()
         {
-            if (_animator == null)
+            if (_animator == null && _animator0016 == null)
                 return;
 
             Vector3 delta = transform.position - _ultimaPosicion;
@@ -129,7 +153,19 @@ namespace TDOM.Unity.Combat
 
             _moviendose = quiereMoverse;
             _tiempoCambio = 0f;
-            _animator.SetBool(MoviendoseId, _moviendose);
+            // Idle y mano usan el modelo original; al caminar se muestra 0016.
+            ActivarModelo(_moviendose);
+            Animator animator = _moviendose ? _animator0016 : _animator;
+            if (animator != null)
+                animator.SetBool(MoviendoseId, _moviendose);
+        }
+
+        private void ActivarModelo(bool usar0016)
+        {
+            if (_modeloMano != null)
+                _modeloMano.SetActive(!usar0016);
+            if (_modelo0016 != null)
+                _modelo0016.SetActive(usar0016);
         }
     }
 }
