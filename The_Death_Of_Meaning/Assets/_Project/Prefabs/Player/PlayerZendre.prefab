@@ -679,6 +679,10 @@ MonoBehaviour:
   _disparoCargado: {fileID: 11400000, guid: 37014898be8576246a2adebd02616140, type: 2}
   _cargaLoop: {fileID: 11400000, guid: ae52bbd4ace3c6547ac22e2322139596, type: 2}
   _liberacionCargado: {fileID: 11400000, guid: 44d8dda48c37b60479e85cdf124c4b71, type: 2}
+  _vocesAtaque:
+  - {fileID: 11400000, guid: b3ec6106d5d040249e6c44ea586885f2, type: 2}
+  _vozDanio: {fileID: 11400000, guid: 7e24e3968bc742e6bdb5835e1839c551, type: 2}
+  _vozMuerte: {fileID: 11400000, guid: ace76248b5c04ee9b3b457183351c7a2, type: 2}
 --- !u!1 &5152080394067024196
 GameObject:
   m_ObjectHideFlags: 0
@@ -716,6 +720,15 @@ MonoBehaviour:
   _embestidaArranque: {fileID: 11400000, guid: eb7e9bf9af42bf849bae78d6c6151ed0, type: 2}
   _embestidaAvance: {fileID: 11400000, guid: b5be3959270afc549a5cce497dda76a3, type: 2}
   _embestidaFinal: {fileID: 11400000, guid: 41c9ddfa87e9c6f48bfce469960c1337, type: 2}
+  _caminar:
+  - {fileID: 11400000, guid: 2edd01f3a8ed46b68633a06389218acf, type: 2}
+  - {fileID: 11400000, guid: dfd3c9f2919b4422b5d3e46f8fd689c1, type: 2}
+  _correr:
+  - {fileID: 11400000, guid: c6be6c21684347fbb1277c1585b5455c, type: 2}
+  - {fileID: 11400000, guid: 7076dde0f972489ab99ad61e685d0b74, type: 2}
+  _pararCaminar: {fileID: 11400000, guid: aba027fe25c04dbfbbecf27554943757, type: 2}
+  _pararCorrer: {fileID: 11400000, guid: ed4c62ad9a57431e8bfad152501bdb87, type: 2}
+  _downeo: {fileID: 11400000, guid: 3580224507374e47895698e3d6a38ad4, type: 2}
   _salto: {fileID: 11400000, guid: 3ecc940a42b414b4dbbf72f65c43851e, type: 2}
   _aterrizaje: {fileID: 11400000, guid: 1829d09d9ded77242a0bbce426f0db9e, type: 2}
 --- !u!4 &6010933325636824929

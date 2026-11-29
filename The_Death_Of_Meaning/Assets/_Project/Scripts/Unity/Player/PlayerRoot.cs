@@ -61,6 +61,7 @@ namespace TDOM.Unity.Player
         private AnchorLauncher _anchorLauncher;
 
         private PlayerCombat _combat;
+        private SfxCombate _sfxCombate;
         private SelloSaltoJugador _selloSalto;
         private readonly InputSnapshot _inputSinControlDuranteEscalada = new InputSnapshot();
 
@@ -347,6 +348,7 @@ namespace TDOM.Unity.Player
             _zendreLocomotionAnimator = GetComponent<ZendrePlayerLocomotionAnimator>();
             _anchorLauncher = GetComponentInChildren<AnchorLauncher>();
             _combat = GetComponentInChildren<PlayerCombat>();
+            _sfxCombate = GetComponentInChildren<SfxCombate>();
             _selloSalto = GetComponent<SelloSaltoJugador>();
             _aylaAnimator = GetComponentInChildren<AylaPlayerLocomotionAnimator>();
             _look = CrearLookResolver(transform.eulerAngles.y);
@@ -483,6 +485,12 @@ namespace TDOM.Unity.Player
 
         private void OnEstadoVidaChanged(PlayerLifeState anterior, PlayerLifeState actual)
         {
+            if (IsServer && actual == PlayerLifeState.Abatido)
+                _sfxLocomocion?.Downeo();
+
+            if (IsServer && actual == PlayerLifeState.Muerto)
+                _sfxCombate?.VozMuerte();
+
             if (
                 IsServer
                 && anterior != PlayerLifeState.Vivo
@@ -527,6 +535,9 @@ namespace TDOM.Unity.Player
 
         private void OnVidaChanged(float anterior, float actual)
         {
+            if (IsServer && CurvaDestelloGolpe.EsGolpe(anterior, actual))
+                _sfxCombate?.VozDanio();
+
             if (_destelloGolpe != null && CurvaDestelloGolpe.EsGolpe(anterior, actual))
                 _destelloGolpe.Disparar();
         }
@@ -1573,6 +1584,19 @@ namespace TDOM.Unity.Player
                 Vector3 posicionAntesDeMover = transform.position;
                 _motor.Apply(intent, dt, plataformaAnclada);
                 ReportarEmbestida(posicionAntesDeMover, dt, estabaEnDash);
+            }
+            if (_sfxLocomocion != null)
+            {
+                Vector3 velocidadHorizontal = _locomocion.State.Velocity;
+                velocidadHorizontal.y = 0f;
+                bool puedeReproducirParada =
+                    !_locomocion.DashActivo && !_locomocion.ClimbActivo && !bloquearTodoMovimiento;
+                _sfxLocomocion.ActualizarPasos(
+                    _locomocion.State.IsGrounded,
+                    _locomocion.Corriendo,
+                    velocidadHorizontal.magnitude,
+                    puedeReproducirParada
+                );
             }
             bool alineandoConGancho =
                 ganchoActivoActual || Time.time < _mantenerOrientacionGanchoHasta;

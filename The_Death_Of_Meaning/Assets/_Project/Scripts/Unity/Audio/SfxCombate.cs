@@ -27,7 +27,18 @@ namespace TDOM.Unity.Audio
         [SerializeField]
         private SfxBanco _liberacionCargado;
 
+        [Header("Voces de personaje")]
+        [SerializeField]
+        private SfxBanco[] _vocesAtaque = new SfxBanco[0];
+
+        [SerializeField]
+        private SfxBanco _vozDanio;
+
+        [SerializeField]
+        private SfxBanco _vozMuerte;
+
         private bool _cargando;
+        private int _ultimaVozAtaque = -1;
 
         private void Awake()
         {
@@ -37,6 +48,7 @@ namespace TDOM.Unity.Audio
 
         public void Golpe(int comboIndex)
         {
+            VozAtaque();
             int elegido = SfxPorIndice.Elegir(comboIndex, _golpesCombo.Length);
             bool hayCombo = elegido != SfxPorIndice.SinSfx && _golpesCombo[elegido] != null;
             ReproducirSiExiste(hayCombo ? _golpesCombo[elegido] : _ataqueNormal);
@@ -44,6 +56,7 @@ namespace TDOM.Unity.Audio
 
         public void Disparo(Vector3 origen, bool cargado)
         {
+            VozAtaque();
             SfxBanco banco = cargado ? _disparoCargado : _disparo;
             if (_red != null && banco != null)
                 _red.Reproducir(banco, origen);
@@ -64,7 +77,33 @@ namespace TDOM.Unity.Audio
         public void LiberacionCargado()
         {
             Carga(false);
+            VozAtaque();
             ReproducirSiExiste(_liberacionCargado);
+        }
+
+        public void VozDanio() => ReproducirSiExiste(_vozDanio);
+
+        public void VozMuerte() => ReproducirSiExiste(_vozMuerte);
+
+        private void VozAtaque()
+        {
+            if (_vocesAtaque == null || _vocesAtaque.Length == 0)
+                return;
+
+            int inicio = Random.Range(0, _vocesAtaque.Length);
+            for (int i = 0; i < _vocesAtaque.Length; i++)
+            {
+                int indice = (inicio + i) % _vocesAtaque.Length;
+                SfxBanco banco = _vocesAtaque[indice];
+                if (banco == null)
+                    continue;
+                if (_vocesAtaque.Length > 1 && indice == _ultimaVozAtaque)
+                    continue;
+
+                _ultimaVozAtaque = indice;
+                ReproducirSiExiste(banco);
+                return;
+            }
         }
 
         private void ReproducirSiExiste(SfxBanco banco)
