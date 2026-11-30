@@ -17,7 +17,7 @@ namespace TDOM.Unity.Vfx
         private const float AlturaAnillo = 0.05f;
         private const float AlturaInicialDespliegue = 0.35f;
         private const float EscalaInicialAnillo = 0.25f;
-        private const float BrilloBase = 0.7f;
+        private const float BrilloBase = 1f;
         private const float BrilloOnda = 1.6f;
         private const float AnchoBordeDespliegue = 0.08f;
         private const float BrilloMinimoParpadeo = 0.12f;
@@ -27,8 +27,25 @@ namespace TDOM.Unity.Vfx
         private const float DestelloRuptura = 4f;
         private const float GravedadFragmentos = 9f;
         private const float GiroFragmentos = 540f;
-        private const int TamanoTexturaGrietas = 512;
+        private const int TamanoTextura = 1024;
         private const int SemillaGrietas = 7;
+        private const float Raiz3 = 1.7320508f;
+        private const float RadioHexagono = 26f;
+        private const float RadioEsquina = 0.14f;
+        private const float AnchoLineaHexagono = 1.4f;
+        private const float AnchoContorno = 0.006f;
+        private const float AnchoResplandorInterior = 0.06f;
+        private const float BrilloInteriorHexagono = 0.3f;
+        private const float BrilloLineaHexagono = 0.55f;
+        private const float BrilloResplandorInterior = 0.35f;
+        private const float AlfaInteriorHexagono = 0.26f;
+        private const float AlfaLineaHexagono = 0.45f;
+        private const float AlfaResplandorInterior = 0.35f;
+        private const float ProbabilidadLadoAgrietado = 0.38f;
+        private const float SuavizadoGrieta = 0.35f;
+        private const float RuidoOrdenGrietas = 0.25f;
+        private const float AnchoGrieta = 1.6f;
+        private static readonly int TexturaPrincipalId = Shader.PropertyToID("_MainTex");
 
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int IntensidadId = Shader.PropertyToID("_Intensidad");
@@ -66,6 +83,8 @@ namespace TDOM.Unity.Vfx
         private Mesh _meshAnillo;
         private Mesh _meshFragmento;
         private Material _materialGrietas;
+        private Material _materialPanel;
+        private Texture2D _texturaHexagonos;
         private Texture2D _texturaGrietas;
         private Vector3[] _vertices;
         private Color[] _colores;
@@ -94,11 +113,14 @@ namespace TDOM.Unity.Vfx
             _bloqueAnillo = new MaterialPropertyBlock();
 
             _mesh = CrearMallaPanel();
+            _texturaHexagonos = CrearTexturaHexagonos();
+            _materialPanel = new Material(perfil.VisualMaterial);
+            _materialPanel.SetTexture(TexturaPrincipalId, _texturaHexagonos);
             _panel = CrearRenderer(
                 "Barrera frontal",
                 transform,
                 _mesh,
-                perfil.VisualMaterial,
+                _materialPanel,
                 out _renderer
             );
             _texturaGrietas = CrearTexturaGrietas();
@@ -515,53 +537,158 @@ namespace TDOM.Unity.Vfx
             return mesh;
         }
 
-        private static Texture2D CrearTexturaGrietas()
+        private static float DistanciaABordeHexagonal(
+            float x,
+            float y,
+            out int columna,
+            out int fila,
+            out int lado,
+            out float distanciaCentro
+        )
         {
-            var valores = new float[TamanoTexturaGrietas * TamanoTexturaGrietas];
-            var aleatorio = new System.Random(SemillaGrietas);
-            void Trazar(Vector2 inicio, float direccion, float largo, float valor, int nivel)
+            float q = (Raiz3 / 3f * x - y / 3f) / RadioHexagono;
+            float r = 2f / 3f * y / RadioHexagono;
+            float s = -q - r;
+            int rq = Mathf.RoundToInt(q);
+            int rr = Mathf.RoundToInt(r);
+            int rs = Mathf.RoundToInt(s);
+            float dq = Mathf.Abs(rq - q);
+            float dr = Mathf.Abs(rr - r);
+            float ds = Mathf.Abs(rs - s);
+            if (dq > dr && dq > ds)
+                rq = -rr - rs;
+            else if (dr > ds)
+                rr = -rq - rs;
+            columna = rq;
+            fila = rr;
+            float cx = RadioHexagono * Raiz3 * (rq + rr * 0.5f);
+            float cy = RadioHexagono * 1.5f * rr;
+            float px = x - cx;
+            float py = y - cy;
+            distanciaCentro = Mathf.Sqrt(px * px + py * py);
+            float p0 = px;
+            float p1 = px * 0.5f + py * Raiz3 * 0.5f;
+            float p2 = px * 0.5f - py * Raiz3 * 0.5f;
+            float maximo = Mathf.Abs(p0);
+            lado = p0 < 0f ? 1 : 0;
+            if (Mathf.Abs(p1) > maximo)
             {
-                Vector2 punto = inicio;
-                for (int paso = 0; paso < largo; paso++)
+                maximo = Mathf.Abs(p1);
+                lado = p1 < 0f ? 3 : 2;
+            }
+            if (Mathf.Abs(p2) > maximo)
+            {
+                maximo = Mathf.Abs(p2);
+                lado = p2 < 0f ? 5 : 4;
+            }
+            return RadioHexagono * Raiz3 * 0.5f - maximo;
+        }
+
+        private static float DistanciaRectanguloRedondeado(float u, float v)
+        {
+            float qx = Mathf.Abs(u - 0.5f) - (0.5f - RadioEsquina);
+            float qy = Mathf.Abs(v - 0.5f) - (0.5f - RadioEsquina);
+            float fuera = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+            return fuera + Mathf.Min(Mathf.Max(qx, qy), 0f) - RadioEsquina;
+        }
+
+        private static Texture2D CrearTexturaHexagonos()
+        {
+            var pixeles = new Color32[TamanoTextura * TamanoTextura];
+            for (int y = 0; y < TamanoTextura; y++)
+            for (int x = 0; x < TamanoTextura; x++)
+            {
+                float u = (x + 0.5f) / TamanoTextura;
+                float v = (y + 0.5f) / TamanoTextura;
+                float contorno = DistanciaRectanguloRedondeado(u, v);
+                if (contorno > 0f)
                 {
-                    direccion += ((float)aleatorio.NextDouble() - 0.5f) * 0.5f;
-                    punto += new Vector2(Mathf.Cos(direccion), Mathf.Sin(direccion));
-                    int x = Mathf.FloorToInt(punto.x);
-                    int y = Mathf.FloorToInt(punto.y);
-                    if (
-                        x < 1
-                        || y < 1
-                        || x >= TamanoTexturaGrietas - 1
-                        || y >= TamanoTexturaGrietas - 1
-                    )
-                        return;
-                    int indice = y * TamanoTexturaGrietas + x;
-                    valores[indice] = Mathf.Max(valores[indice], valor);
-                    if (nivel < 3 && aleatorio.NextDouble() < 0.025)
-                        Trazar(
-                            punto,
-                            direccion + ((float)aleatorio.NextDouble() - 0.5f) * 2f,
-                            largo * 0.45f,
-                            valor - 0.25f,
-                            nivel + 1
-                        );
+                    pixeles[y * TamanoTextura + x] = new Color32(0, 0, 0, 0);
+                    continue;
                 }
+
+                float borde = DistanciaABordeHexagonal(x, y, out _, out _, out _, out _);
+                float lineaHexagono = Mathf.Exp(-borde / AnchoLineaHexagono);
+                float brilloContorno = Mathf.Exp(contorno / AnchoContorno);
+                float resplandorInterior = Mathf.Exp(contorno / AnchoResplandorInterior);
+                float brillo = Mathf.Clamp01(
+                    BrilloInteriorHexagono
+                        + lineaHexagono * BrilloLineaHexagono
+                        + resplandorInterior * BrilloResplandorInterior
+                        + brilloContorno
+                );
+                float alfa = Mathf.Clamp01(
+                    AlfaInteriorHexagono
+                        + lineaHexagono * AlfaLineaHexagono
+                        + resplandorInterior * AlfaResplandorInterior
+                        + brilloContorno
+                );
+                pixeles[y * TamanoTextura + x] = new Color(brillo, brillo, brillo, alfa);
             }
 
-            var centro = new Vector2(TamanoTexturaGrietas * 0.5f, TamanoTexturaGrietas * 0.45f);
-            for (int i = 0; i < 7; i++)
-                Trazar(
-                    centro,
-                    i * Mathf.PI * 2f / 7f + (float)aleatorio.NextDouble(),
-                    TamanoTexturaGrietas * 0.6f,
-                    0.95f,
-                    0
+            var textura = new Texture2D(TamanoTextura, TamanoTextura, TextureFormat.RGBA32, true)
+            {
+                name = "Hexagonos barrera",
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            textura.SetPixels32(pixeles);
+            textura.Apply(true, true);
+            return textura;
+        }
+
+        private static Texture2D CrearTexturaGrietas()
+        {
+            var aleatorio = new System.Random(SemillaGrietas);
+            var ordenPorLado = new Dictionary<(int, int, int), float>();
+            float centroX = TamanoTextura * 0.5f;
+            float centroY = TamanoTextura * 0.45f;
+            float distanciaMaxima = TamanoTextura * 0.75f;
+            var pixeles = new Color32[TamanoTextura * TamanoTextura];
+            for (int y = 0; y < TamanoTextura; y++)
+            for (int x = 0; x < TamanoTextura; x++)
+            {
+                float borde = DistanciaABordeHexagonal(
+                    x,
+                    y,
+                    out int columna,
+                    out int fila,
+                    out int lado,
+                    out _
                 );
+                float valor = 0f;
+                if (borde < AnchoGrieta)
+                {
+                    if (!ordenPorLado.TryGetValue((columna, fila, lado), out valor))
+                    {
+                        float cx = RadioHexagono * Raiz3 * (columna + fila * 0.5f);
+                        float cy = RadioHexagono * 1.5f * fila;
+                        float lejania =
+                            Mathf.Sqrt(
+                                (cx - centroX) * (cx - centroX) + (cy - centroY) * (cy - centroY)
+                            ) / distanciaMaxima;
+                        valor =
+                            aleatorio.NextDouble() < ProbabilidadLadoAgrietado
+                                ? Mathf.Clamp(
+                                    1f
+                                        - lejania
+                                        + ((float)aleatorio.NextDouble() - 0.5f)
+                                            * RuidoOrdenGrietas,
+                                    0.2f,
+                                    0.98f
+                                )
+                                : 0f;
+                        ordenPorLado[(columna, fila, lado)] = valor;
+                    }
+                    valor *= 1f - borde / AnchoGrieta * SuavizadoGrieta;
+                }
+                byte b = (byte)(Mathf.Clamp01(valor) * 255f);
+                pixeles[y * TamanoTextura + x] = new Color32(b, b, b, 255);
+            }
 
             var textura = new Texture2D(
-                TamanoTexturaGrietas,
-                TamanoTexturaGrietas,
-                TextureFormat.R8,
+                TamanoTextura,
+                TamanoTextura,
+                TextureFormat.RGBA32,
                 false,
                 true
             )
@@ -569,10 +696,7 @@ namespace TDOM.Unity.Vfx
                 name = "Grietas barrera",
                 wrapMode = TextureWrapMode.Clamp,
             };
-            var pixeles = new Color[valores.Length];
-            for (int i = 0; i < valores.Length; i++)
-                pixeles[i] = new Color(valores[i], valores[i], valores[i], 1f);
-            textura.SetPixels(pixeles);
+            textura.SetPixels32(pixeles);
             textura.Apply(false, true);
             return textura;
         }
@@ -589,6 +713,10 @@ namespace TDOM.Unity.Vfx
                 Destroy(_materialGrietas);
             if (_texturaGrietas != null)
                 Destroy(_texturaGrietas);
+            if (_materialPanel != null)
+                Destroy(_materialPanel);
+            if (_texturaHexagonos != null)
+                Destroy(_texturaHexagonos);
             if (_contenedorFragmentos != null)
                 Destroy(_contenedorFragmentos.gameObject);
         }

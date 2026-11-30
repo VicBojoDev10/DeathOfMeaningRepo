@@ -155,7 +155,7 @@ namespace TDOM.Data
         public float ConsumoEnergiaPorSegundo = 0f;
 
         [ColorUsage(false, true)]
-        public Color ColorGrietas = new Color(1.6f, 1.9f, 2.2f);
+        public Color ColorGrietas = new Color(0.8f, 1.6f, 2.8f);
 
         [Header("Ruptura en fragmentos")]
         [Min(1)]
