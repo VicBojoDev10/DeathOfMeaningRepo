@@ -1628,6 +1628,7 @@ GameObject:
   - component: {fileID: 8808020662459321337}
   - component: {fileID: 6357827093172655888}
   - component: {fileID: 5642237021625300254}
+  - component: {fileID: 7713277812798897271}
   m_Layer: 5
   m_Name: BotonUnirse
   m_TagString: Untagged
@@ -1737,6 +1738,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &7713277812798897271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2556098105284582116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 3
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &2704226459694652408
 GameObject:
   m_ObjectHideFlags: 0
@@ -2019,6 +2035,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3302684591821321247}
   - component: {fileID: 8719229877450662501}
+  - component: {fileID: 1857374881501579801}
   m_Layer: 0
   m_Name: ConnectionUI
   m_TagString: Untagged
@@ -2076,6 +2093,103 @@ MonoBehaviour:
   dimmedTint: {r: 0.42, g: 0.42, b: 0.42, a: 1}
   backgroundScale: 0.82
   focusDuration: 0.35
+--- !u!82 &1857374881501579801
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3792074753675354687}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 7946436383709348461, guid: b728cfa597ecb1640873a5e01cb86e5b, type: 2}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &4144026943314917250
 GameObject:
   m_ObjectHideFlags: 0
@@ -2088,6 +2202,7 @@ GameObject:
   - component: {fileID: 7580674884117811175}
   - component: {fileID: 812363759637418145}
   - component: {fileID: 9218455986888707725}
+  - component: {fileID: 6156689627628788580}
   m_Layer: 5
   m_Name: BotonCrearPartida
   m_TagString: Untagged
@@ -2197,6 +2312,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6156689627628788580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4144026943314917250}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 3
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &4159931717891081799
 GameObject:
   m_ObjectHideFlags: 0
@@ -2956,6 +3086,7 @@ GameObject:
   - component: {fileID: 1262146562968548158}
   - component: {fileID: 6474365347881130812}
   - component: {fileID: 8535730411208629042}
+  - component: {fileID: 6476219053595430309}
   m_Layer: 5
   m_Name: Back
   m_TagString: Untagged
@@ -3064,6 +3195,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6476219053595430309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4985274732457044805}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 2
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &5018926373381380033
 GameObject:
   m_ObjectHideFlags: 0
@@ -3487,6 +3633,7 @@ GameObject:
   - component: {fileID: 920959556560883197}
   - component: {fileID: 489295088346554342}
   - component: {fileID: 2066966082656067501}
+  - component: {fileID: 1796431370558260045}
   m_Layer: 5
   m_Name: UnirseButton
   m_TagString: Untagged
@@ -3596,6 +3743,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1796431370558260045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5580738110453819592}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 3
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &5596171962260014951
 GameObject:
   m_ObjectHideFlags: 0
@@ -3608,6 +3770,7 @@ GameObject:
   - component: {fileID: 6965805218293893373}
   - component: {fileID: 434647584348033344}
   - component: {fileID: 8001618646151231359}
+  - component: {fileID: 7507917846257004619}
   m_Layer: 0
   m_Name: ButtonJoinTest
   m_TagString: Untagged
@@ -3717,6 +3880,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &7507917846257004619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5596171962260014951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 0
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &5702170347985099078
 GameObject:
   m_ObjectHideFlags: 0
@@ -4039,6 +4217,7 @@ GameObject:
   - component: {fileID: 7042616184557658342}
   - component: {fileID: 2937778009146352404}
   - component: {fileID: 7823818728500199257}
+  - component: {fileID: 4383048887965945152}
   m_Layer: 5
   m_Name: CrearPartidaBtn
   m_TagString: Untagged
@@ -4148,6 +4327,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4383048887965945152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6035498688877704652}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 3
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &6078896951103621947
 GameObject:
   m_ObjectHideFlags: 0
@@ -4297,6 +4491,7 @@ GameObject:
   - component: {fileID: 7437512682955179796}
   - component: {fileID: 3336650496003212518}
   - component: {fileID: 7645130658522929323}
+  - component: {fileID: 5572950216518688381}
   m_Layer: 5
   m_Name: StartPartyBtn
   m_TagString: Untagged
@@ -4406,6 +4601,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &5572950216518688381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6145542598927602238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 3
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &6202471382391726104
 GameObject:
   m_ObjectHideFlags: 0
@@ -5371,6 +5581,7 @@ GameObject:
   - component: {fileID: 5756139351384033436}
   - component: {fileID: 377213467154329781}
   - component: {fileID: 1894486944170789483}
+  - component: {fileID: 558805223726039940}
   m_Layer: 5
   m_Name: BotonEmpezar
   m_TagString: Untagged
@@ -5480,6 +5691,21 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &558805223726039940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6985273567965400523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceaf5def65dda8b4b9f45855f6618a42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
+  _tipo: 3
+  _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
+  _fuente: {fileID: 1857374881501579801}
 --- !u!1 &7050620969871276650
 GameObject:
   m_ObjectHideFlags: 0
