@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5eae1094c8cf44d42acac95b1a19e89e, type: 3}
   m_Name: Vfx_ZendreCombo2
   m_EditorClassIdentifier: TDOM.Data::TDOM.Data.VfxOrigenFinalProfile
-  puntoA: {x: 0.45, y: 0.32, z: 0.1}
-  puntoB: {x: -0.4, y: 0.15, z: 2}
+  puntoA: {x: 0.417, y: 0.35, z: 0.055}
+  puntoB: {x: -0.433, y: 0.18, z: 1.955}
   curvatura: -0.3
   rotacion: 120
   orientacion: {x: 0, y: 0, z: -35}
