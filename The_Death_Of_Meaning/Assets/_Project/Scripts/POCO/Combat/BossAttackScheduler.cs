@@ -61,9 +61,13 @@ namespace TDOM.Gameplay.Combat
         public void AplicarRitmo(RitmoAtaque ritmo) =>
             _ritmo = ritmo ?? throw new ArgumentNullException(nameof(ritmo));
 
-        public EventoAtaque Tick(float dt, out BossAttackKind ataque)
+        public EventoAtaque Tick(float dt, out BossAttackKind ataque) =>
+            Tick(dt, false, out ataque);
+
+        public EventoAtaque Tick(float dt, bool ataqueEnCurso, out BossAttackKind ataque)
         {
-            if (dt > 0f)
+            bool cooldownRetenido = ataqueEnCurso && !_enTelegraph;
+            if (dt > 0f && !cooldownRetenido)
                 _tiempo += dt;
 
             ataque = AtaqueActual;
