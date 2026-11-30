@@ -188,7 +188,9 @@ namespace TDOM.Unity.Flow
 
             if (!_entradas.TryGetValue(id, out var entrada) || entrada.Director == null)
             {
-                Debug.LogWarning($"[CinematicDirector] No hay cinemática configurada con id '{id}'");
+                Debug.LogWarning(
+                    $"[CinematicDirector] No hay cinemática configurada con id '{id}'"
+                );
                 return;
             }
 
@@ -198,12 +200,7 @@ namespace TDOM.Unity.Flow
         public bool ReproducirFinal(string id)
         {
             ResolverVideoFinal();
-            if (
-                !IsServer
-                || !EnGameplay
-                || _esperarFinVideoFinal
-                || _esperarFinCinematicaFinal
-            )
+            if (!IsServer || !EnGameplay || _esperarFinVideoFinal || _esperarFinCinematicaFinal)
                 return false;
 
             if (_videoFinal != null && _videoFinal.Duracion > 0d)
@@ -226,16 +223,21 @@ namespace TDOM.Unity.Flow
         {
             if (_videoFinal == null)
             {
-                foreach (var objeto in FindObjectsByType<Transform>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None
-                ))
+                foreach (
+                    var objeto in FindObjectsByType<Transform>(
+                        FindObjectsInactive.Include,
+                        FindObjectsSortMode.None
+                    )
+                )
                 {
                     if (objeto.name != "BossfightEndingSequence")
                         continue;
 
                     _videoFinal = objeto.GetComponentInChildren<CinematicaVideo>(true);
-                    if (_videoFinal == null && objeto.GetComponentInChildren<VideoPlayer>(true) != null)
+                    if (
+                        _videoFinal == null
+                        && objeto.GetComponentInChildren<VideoPlayer>(true) != null
+                    )
                         _videoFinal = objeto.gameObject.AddComponent<CinematicaVideo>();
                     break;
                 }

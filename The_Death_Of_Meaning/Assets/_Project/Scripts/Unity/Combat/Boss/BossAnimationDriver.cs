@@ -10,21 +10,36 @@ namespace TDOM.Unity.Combat
     /// </summary>
     public class BossAnimationDriver : MonoBehaviour
     {
-        [SerializeField] private BossController _jefe;
-        [SerializeField] private AtaquesArek _ataques;
-        [SerializeField] private Animator _animator;
+        [SerializeField]
+        private BossController _jefe;
+
+        [SerializeField]
+        private AtaquesArek _ataques;
+
+        [SerializeField]
+        private Animator _animator;
 
         [Header("Modelos")]
         [Tooltip("Raíz con Boss3DModel_V004Avatar: Idle, Mano y Mortero.")]
-        [SerializeField] private GameObject _modeloBase;
+        [SerializeField]
+        private GameObject _modeloBase;
+
         [Tooltip("Raíz con Jikotsu3DModel_V0016Avatar: Caminar y Rayo.")]
-        [SerializeField] private GameObject _modelo0016;
-        [SerializeField] private Animator _animator0016;
+        [SerializeField]
+        private GameObject _modelo0016;
+
+        [SerializeField]
+        private Animator _animator0016;
 
         [Header("Movimiento")]
-        [SerializeField] private int _faseMinimaCaminar = 2;
-        [SerializeField] private float _umbralMovimiento = 0.1f;
-        [SerializeField] private float _suavizado = 0.15f;
+        [SerializeField]
+        private int _faseMinimaCaminar = 2;
+
+        [SerializeField]
+        private float _umbralMovimiento = 0.1f;
+
+        [SerializeField]
+        private float _suavizado = 0.15f;
 
         private const float VelocidadMaximaCaminando = 20f;
         private const float TiempoMaximoAtaque = 10f;
@@ -55,12 +70,18 @@ namespace TDOM.Unity.Combat
 
         private void Awake()
         {
-            if (_jefe == null) _jefe = GetComponent<BossController>();
-            if (_ataques == null) _ataques = GetComponent<AtaquesArek>();
-            if (_animator == null && _modeloBase != null) _animator = _modeloBase.GetComponentInChildren<Animator>(true);
-            if (_animator == null) _animator = GetComponentInChildren<Animator>();
-            if (_modeloBase == null && _animator != null) _modeloBase = _animator.gameObject;
-            if (_animator0016 == null && _modelo0016 != null) _animator0016 = _modelo0016.GetComponentInChildren<Animator>(true);
+            if (_jefe == null)
+                _jefe = GetComponent<BossController>();
+            if (_ataques == null)
+                _ataques = GetComponent<AtaquesArek>();
+            if (_animator == null && _modeloBase != null)
+                _animator = _modeloBase.GetComponentInChildren<Animator>(true);
+            if (_animator == null)
+                _animator = GetComponentInChildren<Animator>();
+            if (_modeloBase == null && _animator != null)
+                _modeloBase = _animator.gameObject;
+            if (_animator0016 == null && _modelo0016 != null)
+                _animator0016 = _modelo0016.GetComponentInChildren<Animator>(true);
 
             GuardarRenderers(_modeloBase, out _renderersBase, out _renderersBaseOriginales);
             GuardarRenderers(_modelo0016, out _renderers0016, out _renderers0016Originales);
@@ -68,8 +89,10 @@ namespace TDOM.Unity.Combat
 
             // No desactivamos las raíces ni movemos hijos: así los rigs y sus VFX no se
             // destruyen ni quedan congelados. Solo se muestra el paquete visual del rig activo.
-            if (_modeloBase != null) _modeloBase.SetActive(true);
-            if (_modelo0016 != null) _modelo0016.SetActive(true);
+            if (_modeloBase != null)
+                _modeloBase.SetActive(true);
+            if (_modelo0016 != null)
+                _modelo0016.SetActive(true);
             SincronizarRaiz0016();
             MostrarRenderers(_renderersBase, _renderersBaseOriginales, true);
             MostrarRenderers(_renderers0016, _renderers0016Originales, false);
@@ -89,7 +112,8 @@ namespace TDOM.Unity.Combat
             {
                 Transform destino = _huesosOjosBase[i];
                 Transform origen = _huesosOjos0016[i];
-                if (destino == null || origen == null) continue;
+                if (destino == null || origen == null)
+                    continue;
                 destino.SetPositionAndRotation(origen.position, origen.rotation);
                 seMovieronHuesos = true;
                 if (destino.parent != null)
@@ -112,12 +136,14 @@ namespace TDOM.Unity.Combat
 
         private void OnEnable()
         {
-            if (_ataques != null) _ataques.AtaqueLanzado += AlLanzarAtaque;
+            if (_ataques != null)
+                _ataques.AtaqueLanzado += AlLanzarAtaque;
         }
 
         private void OnDisable()
         {
-            if (_ataques != null) _ataques.AtaqueLanzado -= AlLanzarAtaque;
+            if (_ataques != null)
+                _ataques.AtaqueLanzado -= AlLanzarAtaque;
             _ataqueBaseActivo = false;
             _rayoActivo = false;
             AplicarModelo(false);
@@ -127,7 +153,8 @@ namespace TDOM.Unity.Combat
         {
             if (ataque == BossAttackKind.Especial)
             {
-                if (_animator0016 == null) return;
+                if (_animator0016 == null)
+                    return;
                 _animator0016.SetBool(MoviendoseId, false);
                 _animator0016.SetFloat(VelocidadAtaqueId, velocidad);
                 _animator0016.ResetTrigger(RayoId);
@@ -142,7 +169,8 @@ namespace TDOM.Unity.Combat
             if (ataque != BossAttackKind.Basico && ataque != BossAttackKind.InstaKill)
                 return;
 
-            if (_animator == null) return;
+            if (_animator == null)
+                return;
             _animator.SetBool(MoviendoseId, false);
             _animator.SetFloat(VelocidadAtaqueId, velocidad);
             int trigger = ataque == BossAttackKind.Basico ? ManoId : MorteroId;
@@ -160,8 +188,12 @@ namespace TDOM.Unity.Combat
             ActualizarMovimiento();
             ActualizarFinAtaques();
 
-            bool caminarEn0016 = _modelo0016 != null && _animator0016 != null
-                && _moviendose && !_ataqueBaseActivo && !_rayoActivo;
+            bool caminarEn0016 =
+                _modelo0016 != null
+                && _animator0016 != null
+                && _moviendose
+                && !_ataqueBaseActivo
+                && !_rayoActivo;
             if (_animator != null)
                 _animator.SetBool(MoviendoseId, false);
             if (_animator0016 != null)
@@ -185,7 +217,10 @@ namespace TDOM.Unity.Combat
             _ultimaPosicion = transform.position;
             float velocidad = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
             bool puedeCaminar = _jefe != null && _jefe.Fase.Value >= _faseMinimaCaminar;
-            bool deseaCaminar = puedeCaminar && velocidad <= VelocidadMaximaCaminando && velocidad > _umbralMovimiento;
+            bool deseaCaminar =
+                puedeCaminar
+                && velocidad <= VelocidadMaximaCaminando
+                && velocidad > _umbralMovimiento;
 
             if (deseaCaminar == _moviendose)
             {
@@ -194,24 +229,40 @@ namespace TDOM.Unity.Combat
             }
 
             _tiempoCambioMovimiento += Time.deltaTime;
-            if (_tiempoCambioMovimiento < _suavizado) return;
+            if (_tiempoCambioMovimiento < _suavizado)
+                return;
             _moviendose = deseaCaminar;
             _tiempoCambioMovimiento = 0f;
         }
 
         private void ActualizarFinAtaques()
         {
-            if (_ataqueBaseActivo && AtaqueTermino(_animator, _estadoAtaqueBase, ref _ataqueBaseIniciado, _finAtaqueBase))
+            if (
+                _ataqueBaseActivo
+                && AtaqueTermino(
+                    _animator,
+                    _estadoAtaqueBase,
+                    ref _ataqueBaseIniciado,
+                    _finAtaqueBase
+                )
+            )
                 _ataqueBaseActivo = false;
 
             if (_rayoActivo && AtaqueTermino(_animator0016, RayoId, ref _rayoIniciado, _finRayo))
                 _rayoActivo = false;
         }
 
-        private static bool AtaqueTermino(Animator animator, int estadoAtaque, ref bool iniciado, float limite)
+        private static bool AtaqueTermino(
+            Animator animator,
+            int estadoAtaque,
+            ref bool iniciado,
+            float limite
+        )
         {
-            if (Time.time >= limite) return true;
-            if (animator == null || !animator.isActiveAndEnabled || animator.layerCount == 0) return false;
+            if (Time.time >= limite)
+                return true;
+            if (animator == null || !animator.isActiveAndEnabled || animator.layerCount == 0)
+                return false;
 
             AnimatorStateInfo actual = animator.GetCurrentAnimatorStateInfo(0);
             if (actual.shortNameHash == estadoAtaque)
@@ -228,7 +279,8 @@ namespace TDOM.Unity.Combat
                     iniciado = true;
                     return false;
                 }
-                if (iniciado && siguiente.shortNameHash == IdleId) return false;
+                if (iniciado && siguiente.shortNameHash == IdleId)
+                    return false;
             }
 
             return iniciado && actual.shortNameHash == IdleId;
@@ -239,7 +291,8 @@ namespace TDOM.Unity.Combat
             if (animator == null || !animator.isActiveAndEnabled || animator.layerCount == 0)
                 return true;
 
-            if (animator.IsInTransition(0)) return false;
+            if (animator.IsInTransition(0))
+                return false;
 
             return animator.GetCurrentAnimatorStateInfo(0).shortNameHash == IdleId;
         }
@@ -248,8 +301,10 @@ namespace TDOM.Unity.Combat
         {
             if (usar0016 && (_modelo0016 == null || _animator0016 == null))
                 usar0016 = false;
-            if (_modelo0016Visible == usar0016) return;
-            if (usar0016) SincronizarRaiz0016();
+            if (_modelo0016Visible == usar0016)
+                return;
+            if (usar0016)
+                SincronizarRaiz0016();
             _modelo0016Visible = usar0016;
             MostrarRenderers(_renderersBase, _renderersBaseOriginales, !usar0016);
             MostrarRenderers(_renderers0016, _renderers0016Originales, usar0016);
@@ -262,7 +317,8 @@ namespace TDOM.Unity.Combat
 
         private void SincronizarRaiz0016()
         {
-            if (_modeloBase == null || _modelo0016 == null) return;
+            if (_modeloBase == null || _modelo0016 == null)
+                return;
             _modelo0016.transform.SetLocalPositionAndRotation(
                 _modeloBase.transform.localPosition,
                 _modeloBase.transform.localRotation
@@ -283,13 +339,15 @@ namespace TDOM.Unity.Combat
             var alternoList = new List<Transform>(zonas.Length);
             foreach (HitZone zona in zonas)
             {
-                if (zona == null || zona.transform.parent == null) continue;
+                if (zona == null || zona.transform.parent == null)
+                    continue;
                 Transform huesoBase = zona.transform.parent;
                 Transform mejorPar = null;
                 int mejorPuntaje = -1;
                 foreach (Transform huesoAlterno in huesosAlternos)
                 {
-                    if (huesoAlterno == null || huesoAlterno.name != huesoBase.name) continue;
+                    if (huesoAlterno == null || huesoAlterno.name != huesoBase.name)
+                        continue;
                     int puntaje = PuntuarRutaEquivalente(
                         huesoBase,
                         huesoAlterno,
@@ -303,7 +361,8 @@ namespace TDOM.Unity.Combat
                     }
                 }
 
-                if (mejorPar == null) continue;
+                if (mejorPar == null)
+                    continue;
                 baseList.Add(huesoBase);
                 alternoList.Add(mejorPar);
             }
@@ -328,7 +387,8 @@ namespace TDOM.Unity.Combat
             Transform b = huesoAlterno;
             while (a != null && b != null && a != raizBase && b != raizAlterna)
             {
-                if (a.name != b.name) break;
+                if (a.name != b.name)
+                    break;
                 puntaje++;
                 a = a.parent;
                 b = b.parent;
@@ -342,19 +402,17 @@ namespace TDOM.Unity.Combat
             out bool[] originales
         )
         {
-            renderers = raiz != null ? raiz.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+            renderers =
+                raiz != null ? raiz.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             originales = new bool[renderers.Length];
             for (int i = 0; i < renderers.Length; i++)
                 originales[i] = renderers[i] != null && renderers[i].enabled;
         }
 
-        private static void MostrarRenderers(
-            Renderer[] renderers,
-            bool[] originales,
-            bool visibles
-        )
+        private static void MostrarRenderers(Renderer[] renderers, bool[] originales, bool visibles)
         {
-            if (renderers == null || originales == null) return;
+            if (renderers == null || originales == null)
+                return;
             for (int i = 0; i < renderers.Length; i++)
                 if (renderers[i] != null)
                     renderers[i].enabled = visibles && originales[i];

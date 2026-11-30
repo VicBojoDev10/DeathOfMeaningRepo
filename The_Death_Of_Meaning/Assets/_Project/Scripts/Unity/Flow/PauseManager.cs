@@ -580,7 +580,9 @@ namespace TDOM.Unity
                             ui.CloseWindow(WindowsIds.ConnectionMenuUI);
                             ui.CloseWindow(WindowsIds.ChSelectionUI);
                             ui.ShowWindow(WindowsIds.MainMenuUI);
-                            (ui.GetWindow(WindowsIds.MainMenuUI) as MainMenuUI)?.FocusFirstElement();
+                            (
+                                ui.GetWindow(WindowsIds.MainMenuUI) as MainMenuUI
+                            )?.FocusFirstElement();
                         }
                     );
                 }

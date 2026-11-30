@@ -14,6 +14,7 @@ namespace TDOM.Unity
     {
         [SerializeField]
         private bool _mostrarPanelDebugEnEditor;
+
         [Header("Prefabs de Ataques")]
         [SerializeField]
         private GameObject _prefabAtaqueMano;

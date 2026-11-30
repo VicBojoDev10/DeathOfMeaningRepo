@@ -131,7 +131,9 @@ namespace TDOM.Unity.Flow
             {
                 _botonSaltar = Instantiate(_prefabBotonSaltar);
                 _botonSaltar.Initialize();
-                Debug.LogWarning("[CinematicaVideo] UiManager no está activo; se mostrará el botón en su propio Canvas.");
+                Debug.LogWarning(
+                    "[CinematicaVideo] UiManager no está activo; se mostrará el botón en su propio Canvas."
+                );
             }
 
             if (_botonSaltar == null && _prefabBotonSaltar == null)

@@ -310,7 +310,10 @@ namespace TDOM.Unity
             var networkManager = NetworkManager.Singleton;
             if (
                 _cerrandoRed
-                || (networkManager != null && (networkManager.IsListening || networkManager.ShutdownInProgress))
+                || (
+                    networkManager != null
+                    && (networkManager.IsListening || networkManager.ShutdownInProgress)
+                )
             )
             {
                 Debug.LogWarning(
@@ -610,9 +613,10 @@ namespace TDOM.Unity
 
         private void DesuscribirEventosEscena()
         {
-            var networkManager = _networkManagerSuscrito != null
-                ? _networkManagerSuscrito
-                : NetworkManager.Singleton;
+            var networkManager =
+                _networkManagerSuscrito != null
+                    ? _networkManagerSuscrito
+                    : NetworkManager.Singleton;
             var escenas = networkManager != null ? networkManager.SceneManager : null;
             if (escenas != null)
                 escenas.OnSceneEvent -= HandleSceneEvent;
@@ -676,7 +680,9 @@ namespace TDOM.Unity
                         )
                         {
                             string ipEthernet = direccion.Address.ToString();
-                            Debug.Log($"[ConnectionManager] IP Ethernet para la partida: {ipEthernet}");
+                            Debug.Log(
+                                $"[ConnectionManager] IP Ethernet para la partida: {ipEthernet}"
+                            );
                             return ipEthernet;
                         }
                     }
@@ -684,7 +690,9 @@ namespace TDOM.Unity
             }
             catch (NetworkInformationException e)
             {
-                Debug.LogWarning($"[ConnectionManager] No se pudieron consultar interfaces Ethernet: {e.Message}");
+                Debug.LogWarning(
+                    $"[ConnectionManager] No se pudieron consultar interfaces Ethernet: {e.Message}"
+                );
             }
 
             try

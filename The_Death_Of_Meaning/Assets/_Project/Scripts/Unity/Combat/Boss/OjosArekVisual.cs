@@ -93,9 +93,10 @@ namespace TDOM.Unity.Combat
 
             _bloque = new MaterialPropertyBlock();
             PrepararRenderers();
-            _modeloActual = _renderersModelo != null && _renderersModelo.Length > 0
-                ? _renderersModelo[0]?.transform.root
-                : null;
+            _modeloActual =
+                _renderersModelo != null && _renderersModelo.Length > 0
+                    ? _renderersModelo[0]?.transform.root
+                    : null;
         }
 
         private void OnEnable()
@@ -140,9 +141,10 @@ namespace TDOM.Unity.Combat
             var reasignados = new Renderer[_renderersModelo?.Length ?? _pintables.Length];
             for (int i = 0; i < _pintables.Length; i++)
             {
-                Renderer anterior = _renderersModelo != null && i < _renderersModelo.Length
-                    ? _renderersModelo[i]
-                    : null;
+                Renderer anterior =
+                    _renderersModelo != null && i < _renderersModelo.Length
+                        ? _renderersModelo[i]
+                        : null;
                 string nombre = anterior != null ? anterior.name : string.Empty;
                 Renderer nuevo = null;
                 for (int j = 0; j < renderers.Length; j++)
@@ -166,9 +168,8 @@ namespace TDOM.Unity.Combat
                 pintable.ConBorde = null;
                 pintable.Destruido = null;
                 pintable.Actual = null;
-                pintable.IndiceMaterial = nuevo.sharedMaterials.Length > _indiceMaterialGlow
-                    ? _indiceMaterialGlow
-                    : -1;
+                pintable.IndiceMaterial =
+                    nuevo.sharedMaterials.Length > _indiceMaterialGlow ? _indiceMaterialGlow : -1;
                 if (pintable.IndiceMaterial >= 0)
                     PrepararMateriales(
                         ref pintable,

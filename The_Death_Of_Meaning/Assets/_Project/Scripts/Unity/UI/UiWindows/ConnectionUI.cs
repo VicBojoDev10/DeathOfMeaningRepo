@@ -463,8 +463,8 @@ namespace TDOM.Unity
             if (partidasDropdown == null)
                 return;
 
-            bool ipEscrita = _ipManualInput != null
-                && !string.IsNullOrWhiteSpace(_ipManualInput.text);
+            bool ipEscrita =
+                _ipManualInput != null && !string.IsNullOrWhiteSpace(_ipManualInput.text);
             bool usarEntradaManual = partidas.Count == 0 || ipEscrita;
             partidasDropdown.gameObject.SetActive(!usarEntradaManual);
             if (_ipManualInput != null)

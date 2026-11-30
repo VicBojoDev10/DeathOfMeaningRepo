@@ -151,7 +151,13 @@ namespace TDOM.Unity
                 Debug.Log(
                     $"[DescubrimientoLan] Paquete LAN recibido desde {recibido.ip}: {recibido.mensaje}"
                 );
-                if (!AnuncioPartidaLan.TryDecodificar(recibido.mensaje, recibido.ip, out var partida))
+                if (
+                    !AnuncioPartidaLan.TryDecodificar(
+                        recibido.mensaje,
+                        recibido.ip,
+                        out var partida
+                    )
+                )
                     continue;
 
                 bool seRegistro = _lista.Registrar(partida);
@@ -217,10 +223,7 @@ namespace TDOM.Unity
         {
             var broadcasts = new HashSet<IPAddress>();
             NetworkInterface[] interfaces = NetworkInterface.GetAllNetworkInterfaces();
-            Array.Sort(
-                interfaces,
-                (a, b) => PrioridadInterfaz(a).CompareTo(PrioridadInterfaz(b))
-            );
+            Array.Sort(interfaces, (a, b) => PrioridadInterfaz(a).CompareTo(PrioridadInterfaz(b)));
             foreach (NetworkInterface interfaz in interfaces)
             {
                 if (

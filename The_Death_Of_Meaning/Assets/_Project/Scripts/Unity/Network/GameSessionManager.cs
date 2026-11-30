@@ -93,11 +93,13 @@ namespace TDOM.Unity
             _directorCinematicoVictoria = FindFirstObjectByType<CinematicDirector>();
             if (_directorCinematicoVictoria != null)
             {
-                _directorCinematicoVictoria.CinematicaFinalServidorTerminada += AlTerminarCinematicaVictoria;
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada +=
+                    AlTerminarCinematicaVictoria;
                 if (_directorCinematicoVictoria.ReproducirFinal(_idCinematicaVictoria))
                     return;
 
-                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -= AlTerminarCinematicaVictoria;
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -=
+                    AlTerminarCinematicaVictoria;
                 _directorCinematicoVictoria = null;
                 Debug.LogWarning(
                     $"[GameSessionManager] No se encontró una cinemática final válida ('{_idCinematicaVictoria}' "
@@ -111,7 +113,8 @@ namespace TDOM.Unity
         private void AlTerminarCinematicaVictoria()
         {
             if (_directorCinematicoVictoria != null)
-                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -= AlTerminarCinematicaVictoria;
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -=
+                    AlTerminarCinematicaVictoria;
             _directorCinematicoVictoria = null;
             if (string.IsNullOrEmpty(_registroVictoriaPendiente))
                 return;

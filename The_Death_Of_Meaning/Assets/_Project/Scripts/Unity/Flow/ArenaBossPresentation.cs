@@ -48,6 +48,7 @@ namespace TDOM.Unity.Flow
         private bool _presentacionIniciada;
         private bool _timelineIniciado;
         private double _inicioRed;
+
         public override void OnNetworkSpawn()
         {
             if (_video != null)
