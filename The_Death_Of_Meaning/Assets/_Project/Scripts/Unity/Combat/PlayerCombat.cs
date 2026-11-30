@@ -53,6 +53,8 @@ namespace TDOM.Unity.Combat
 
             [Min(0f)]
             public float Retardo;
+
+            public VfxBase EfectoAlImpactar;
         }
 
         private struct VfxPendiente
@@ -922,11 +924,23 @@ namespace TDOM.Unity.Combat
             if (
                 indice < 0
                 || indice >= _vfxComboPorGolpe.Length
-                || _vfxComboPorGolpe[indice].Efecto == null
+                || (
+                    _vfxComboPorGolpe[indice].Efecto == null
+                    && _vfxComboPorGolpe[indice].EfectoAlImpactar == null
+                )
             )
                 return;
 
-            StartCoroutine(LanzarVfxGolpeLigeroConRetardo(_vfxComboPorGolpe[indice], espejo));
+            VfxGolpeLigero combo = _vfxComboPorGolpe[indice];
+            if (combo.Efecto != null)
+                StartCoroutine(LanzarVfxGolpeLigeroConRetardo(combo, espejo));
+
+            if (combo.EfectoAlImpactar == null)
+                return;
+
+            VfxGolpeLigero alImpactar = combo;
+            alImpactar.Efecto = combo.EfectoAlImpactar;
+            AgregarVfxPendiente(alImpactar, espejo, Vector3.zero);
         }
 
         private void LanzarVfxCargado(float progreso, bool espejo)
@@ -951,6 +965,11 @@ namespace TDOM.Unity.Combat
                 return;
             }
 
+            AgregarVfxPendiente(ajuste, espejo, desplazamiento);
+        }
+
+        private void AgregarVfxPendiente(VfxGolpeLigero ajuste, bool espejo, Vector3 desplazamiento)
+        {
             _vfxPendientes.Agregar(
                 new VfxPendiente
                 {
