@@ -15,6 +15,12 @@ namespace TDOM.Unity.Combat
         [SerializeField]
         private LineRenderer _lineRenderer;
 
+        [SerializeField, Min(0f)]
+        [Tooltip(
+            "Radio con el que un cliente busca la plataforma anclada; cubre el retraso de interpolación del ancla en red."
+        )]
+        private float _radioBusquedaPlataformaRemota = 3f;
+
         private NetworkVariable<ulong> _duenoId = new NetworkVariable<ulong>();
         private NetworkVariable<bool> _ancladaAPlataforma = new NetworkVariable<bool>();
 
@@ -39,6 +45,7 @@ namespace TDOM.Unity.Combat
         private readonly ContactoAncla[] _contactos = new ContactoAncla[MaximoContactos];
         private readonly OjosArek[] _ojosPorContacto = new OjosArek[MaximoContactos];
         private readonly HitZone[] _zonasPorContacto = new HitZone[MaximoContactos];
+        private readonly Collider[] _collidersPlataforma = new Collider[MaximoContactos];
 
         public override void OnNetworkSpawn()
         {
@@ -208,15 +215,30 @@ namespace TDOM.Unity.Combat
 
         private void ResolverPlataformaLocal()
         {
-            var colliders = Physics.OverlapSphere(transform.position, _radio + 0.15f);
-            for (int i = 0; i < colliders.Length; i++)
+            Vector3 origen = transform.position;
+            int total = Physics.OverlapSphereNonAlloc(
+                origen,
+                Mathf.Max(_radio, _radioBusquedaPlataformaRemota),
+                _collidersPlataforma,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            );
+
+            float menorDistancia = float.MaxValue;
+            for (int i = 0; i < total; i++)
             {
-                var plataforma = colliders[i].GetComponentInParent<PlataformaMovil>();
+                var plataforma = _collidersPlataforma[i].GetComponentInParent<PlataformaMovil>();
                 if (plataforma == null)
                     continue;
 
+                float distancia = (
+                    _collidersPlataforma[i].ClosestPoint(origen) - origen
+                ).sqrMagnitude;
+                if (distancia >= menorDistancia)
+                    continue;
+
+                menorDistancia = distancia;
                 _plataformaAnclada = plataforma;
-                return;
             }
         }
 
