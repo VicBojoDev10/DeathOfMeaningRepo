@@ -71,7 +71,7 @@ namespace TDOM.Unity
 
         private void Awake()
         {
-            if (!Application.isEditor && joinTest != null)
+            if (joinTest != null)
             {
                 joinTest.gameObject.SetActive(false);
                 joinTest = null;
