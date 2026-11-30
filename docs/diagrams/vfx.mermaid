@@ -177,6 +177,10 @@ classDiagram
         -ActualizarVfxCargaDisparo()
         -ActivarVfxCargaMelee(activa)
         -LanzarVfxArcoCargado(cargadoSinLigeros, espejo)
+        -ProgramarVfxGolpe(ajuste, espejo, desplazamiento)
+        -AgregarVfxPendiente(ajuste, espejo, desplazamiento)
+        -LanzarVfxConfirmados(golpe)
+        -GolpeConfirmadoRpc(golpe) Owner
     }
 
     EstelaEspada ..> MuestrasEstela : guarda la hoja cada frame
@@ -352,3 +356,15 @@ classDiagram
     AtaqueRayo --> VfxRed : destello en la boca, haz por rayo y un impacto por final (servidor, VfxJefe)
     AtaqueRayo ..> VfxDisparo : destello y recorrido del haz
     AtaqueRayo ..> VfxExplosion : impacto en el piso al terminar el barrido
+    class VfxPendientesDeImpacto~T~ {
+        <<POCO>>
+        +GolpeActual int
+        +Cantidad int
+        +IniciarGolpe() int
+        +Agregar(efecto)
+        +Confirmar(golpe, salida) bool
+        +Descartar()
+    }
+
+    PlayerCombat ..> VfxPendientesDeImpacto : vfx del golpe esperan a que el servidor confirme el impacto
+    PlayerCombat ..> VfxBase : EfectoAlImpactar del combo solo se lanza con el golpe confirmado
