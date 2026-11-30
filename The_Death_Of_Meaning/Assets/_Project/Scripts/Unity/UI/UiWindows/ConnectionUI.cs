@@ -196,6 +196,12 @@ namespace TDOM.Unity
 
         public override void Initialize() => base.Initialize();
 
+        public override void Show()
+        {
+            base.Show();
+            IniciarBusquedaPartidas();
+        }
+
         void Start()
         {
             Initialize();
@@ -220,13 +226,7 @@ namespace TDOM.Unity
             startClientButton.onClick.AddListener(StartClientButton_OnClick);
             startMatchButton.onClick.AddListener(StartMatchButton_OnClick);
 
-            var descubrimiento = ConnectionManager?.Descubrimiento;
-            if (descubrimiento != null)
-            {
-                descubrimiento.PartidasCambiaron += MostrarPartidas;
-                descubrimiento.IniciarBusqueda();
-                MostrarPartidas(descubrimiento.Partidas);
-            }
+            IniciarBusquedaPartidas();
 
             HabilitarAccionCancelar();
 
@@ -265,6 +265,20 @@ namespace TDOM.Unity
         {
             if (ConnectionManager != null)
                 ConnectionManager.OnUnirse("127.0.0.1");
+        }
+
+        private void IniciarBusquedaPartidas()
+        {
+            var descubrimiento = ConnectionManager?.Descubrimiento;
+            if (descubrimiento == null)
+                return;
+
+            // La ventana puede haberse ocultado sin desactivar este componente. Volver a
+            // mostrarla siempre restaura la suscripción y el listener UDP.
+            descubrimiento.PartidasCambiaron -= MostrarPartidas;
+            descubrimiento.PartidasCambiaron += MostrarPartidas;
+            descubrimiento.IniciarBusqueda();
+            MostrarPartidas(descubrimiento.Partidas);
         }
 
         private void OnDisable()
