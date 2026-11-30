@@ -82,6 +82,7 @@ namespace TDOM.Unity.Combat
         private float[] _vidaOjos; // vida que le queda a cada ojo, de 0 a 1
         private MaterialPropertyBlock _bloque;
         private EscudosOjosVisual _escudos;
+        private Transform _modeloActual;
 
         private void Awake()
         {
@@ -92,6 +93,9 @@ namespace TDOM.Unity.Combat
 
             _bloque = new MaterialPropertyBlock();
             PrepararRenderers();
+            _modeloActual = _renderersModelo != null && _renderersModelo.Length > 0
+                ? _renderersModelo[0]?.transform.root
+                : null;
         }
 
         private void OnEnable()
@@ -124,6 +128,62 @@ namespace TDOM.Unity.Combat
                     return true;
             }
             return false;
+        }
+
+        /// <summary>Reasigna ojos al modelo visible, conservando vida, color y escudos actuales.</summary>
+        public void CambiarModelo(Transform raizModelo)
+        {
+            if (raizModelo == null || raizModelo == _modeloActual || _pintables == null)
+                return;
+
+            var renderers = raizModelo.GetComponentsInChildren<Renderer>(true);
+            var reasignados = new Renderer[_renderersModelo?.Length ?? _pintables.Length];
+            for (int i = 0; i < _pintables.Length; i++)
+            {
+                Renderer anterior = _renderersModelo != null && i < _renderersModelo.Length
+                    ? _renderersModelo[i]
+                    : null;
+                string nombre = anterior != null ? anterior.name : string.Empty;
+                Renderer nuevo = null;
+                for (int j = 0; j < renderers.Length; j++)
+                {
+                    if (renderers[j] != null && renderers[j].name == nombre)
+                    {
+                        nuevo = renderers[j];
+                        break;
+                    }
+                }
+                if (nuevo == null)
+                {
+                    reasignados[i] = anterior;
+                    continue;
+                }
+
+                reasignados[i] = nuevo;
+                ref OjoPintable pintable = ref _pintables[i];
+                pintable.Render = nuevo;
+                pintable.Normal = null;
+                pintable.ConBorde = null;
+                pintable.Destruido = null;
+                pintable.Actual = null;
+                pintable.IndiceMaterial = nuevo.sharedMaterials.Length > _indiceMaterialGlow
+                    ? _indiceMaterialGlow
+                    : -1;
+                if (pintable.IndiceMaterial >= 0)
+                    PrepararMateriales(
+                        ref pintable,
+                        _materialBorde,
+                        _materialAura,
+                        _materialDestruido
+                    );
+
+                ActualizarMateriales(i);
+                PintarColor(i);
+            }
+
+            _renderersModelo = reasignados;
+            _modeloActual = raizModelo;
+            _escudos?.CambiarModelo(reasignados);
         }
 
         private void PrepararRenderers()
@@ -182,7 +242,7 @@ namespace TDOM.Unity.Combat
             if (zonas == null || zonas.Length == 0)
                 zonas = GetComponentsInChildren<HitZone>();
 
-            _escudos = new EscudosOjosVisual(_perfilEscudo, transform, zonas);
+            _escudos = new EscudosOjosVisual(_perfilEscudo, transform, zonas, _renderersModelo);
         }
 
         private void PintarEscudo(int ojo, byte capas)

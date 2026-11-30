@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TDOM.Gameplay;
 using TDOM.Gameplay.Core;
 using TDOM.Unity.Combat;
+using TDOM.Unity.Flow;
 using TDOM.Unity.Player;
 using TDOM.Unity.UI;
 using Unity.Netcode;
@@ -58,6 +59,15 @@ namespace TDOM.Unity
 
         private bool _reinicioVictoriaEnCurso;
 
+        [SerializeField]
+        private string _idCinematicaVictoria = "victoria";
+
+        private string _registroVictoriaPendiente;
+        private CinematicDirector _directorCinematicoVictoria;
+
+        [SerializeField]
+        private bool _mostrarBotonesDebugEnEditor;
+
         private void IniciarCronometro()
         {
             _inicioCronometro = Time.time;
@@ -79,7 +89,34 @@ namespace TDOM.Unity
             LimpiarMinionsEnServidor();
             _cronometroActivo = false;
             Debug.Log($"[GameSessionManager] Partida terminada en {tiempoFinal:F1} segundos.");
-            MostrarVictoriaClientRpc(RecolectorMetricasPartida.Serializar(registro));
+            _registroVictoriaPendiente = RecolectorMetricasPartida.Serializar(registro);
+            _directorCinematicoVictoria = FindFirstObjectByType<CinematicDirector>();
+            if (_directorCinematicoVictoria != null)
+            {
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada += AlTerminarCinematicaVictoria;
+                if (_directorCinematicoVictoria.ReproducirFinal(_idCinematicaVictoria))
+                    return;
+
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -= AlTerminarCinematicaVictoria;
+                _directorCinematicoVictoria = null;
+                Debug.LogWarning(
+                    $"[GameSessionManager] No se encontró una cinemática final válida ('{_idCinematicaVictoria}' "
+                        + "o el video de BossfightEndingSequence); se abrirá victoria directamente."
+                );
+            }
+            MostrarVictoriaClientRpc(_registroVictoriaPendiente);
+            _registroVictoriaPendiente = null;
+        }
+
+        private void AlTerminarCinematicaVictoria()
+        {
+            if (_directorCinematicoVictoria != null)
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -= AlTerminarCinematicaVictoria;
+            _directorCinematicoVictoria = null;
+            if (string.IsNullOrEmpty(_registroVictoriaPendiente))
+                return;
+            MostrarVictoriaClientRpc(_registroVictoriaPendiente);
+            _registroVictoriaPendiente = null;
         }
 
         [Rpc(SendTo.ClientsAndHost)]
@@ -588,7 +625,13 @@ namespace TDOM.Unity
 #if UNITY_EDITOR
         private void OnGUI()
         {
-            if (!IsSpawned || !IsServer || !IsHost || !_inicioPartidaNotificado)
+            if (
+                !_mostrarBotonesDebugEnEditor
+                || !IsSpawned
+                || !IsServer
+                || !IsHost
+                || !_inicioPartidaNotificado
+            )
                 return;
 
             if (GUI.Button(new Rect(20, 20, 220, 40), "DEBUG: Mostrar victoria"))

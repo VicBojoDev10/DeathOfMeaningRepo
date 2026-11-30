@@ -8,7 +8,6 @@ using TDOM.Unity.UI;
 using Unity.Cinemachine;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Playables;
 
 namespace TDOM.Unity.Flow
@@ -39,9 +38,6 @@ namespace TDOM.Unity.Flow
         [SerializeField, Min(0f)]
         private float _duracionRegresoCamara = 2.25f;
 
-        [SerializeField]
-        private bool _permitirSaltarEnEditor = true;
-
         private const double DuracionTimelineAusente = 4d;
 
         private BossController _jefe;
@@ -52,9 +48,10 @@ namespace TDOM.Unity.Flow
         private bool _presentacionIniciada;
         private bool _timelineIniciado;
         private double _inicioRed;
-
         public override void OnNetworkSpawn()
         {
+            if (_video != null)
+                _video.SolicitudSaltar += SolicitarSaltarVideo;
             IntentarSuscribirEncuentro();
         }
 
@@ -68,6 +65,8 @@ namespace TDOM.Unity.Flow
             _suscrito = false;
             _suscritoRevelado = false;
             _presentacionIniciada = false;
+            if (_video != null)
+                _video.SolicitudSaltar -= SolicitarSaltarVideo;
             BossController.DejarDeObservarJefe(AlSpawnearJefe);
             if (_jefe != null && IsServer)
                 _jefe.Pausar(false);
@@ -169,11 +168,45 @@ namespace TDOM.Unity.Flow
                     ArenaEncounterNetwork.Instance.NotificarJefeRevelado();
             }
             // Inicia la mezcla mientras la cámara del Timeline todavía conserva el último plano.
-            if (InputSaltar() || etapa == EtapaPresentacionArena.Regreso)
+            if (etapa == EtapaPresentacionArena.Regreso)
             {
                 if (IsServer)
                     FinalizarRpc();
             }
+        }
+
+        private void SolicitarSaltarVideo()
+        {
+            if (IsServer)
+                SaltarVideoPresentacionEnServidor();
+            else
+                SolicitarSaltarVideoRpc();
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void SolicitarSaltarVideoRpc() => SaltarVideoPresentacionEnServidor();
+
+        private void SaltarVideoPresentacionEnServidor()
+        {
+            if (
+                ArenaEncounterNetwork.Instance == null
+                || ArenaEncounterNetwork.Instance.Fase.Value != ArenaEncounterPhase.Presentacion
+            )
+                return;
+
+            SaltarVideoPresentacionTodosRpc(NetworkManager.ServerTime.Time);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void SaltarVideoPresentacionTodosRpc(double horaSaltar)
+        {
+            if (_timelineIniciado)
+                return;
+
+            _inicioRed = horaSaltar - (_video != null ? _video.Duracion : 0d);
+            // Arrancar el Timeline dentro del mismo RPC evita depender del Update local
+            // o del reloj de video de cada equipo para salir de la presentación.
+            IniciarTimeline(0d);
         }
 
         private LineaPresentacionArena CrearLinea() =>
@@ -230,18 +263,6 @@ namespace TDOM.Unity.Flow
                 if (entrada != null)
                     jugador.EnviarSpawnInicial(entrada.position, entrada.rotation);
             }
-        }
-
-        private bool InputSaltar()
-        {
-#if UNITY_EDITOR
-            return IsServer
-                && _permitirSaltarEnEditor
-                && Keyboard.current != null
-                && Keyboard.current.spaceKey.wasPressedThisFrame;
-#else
-            return false;
-#endif
         }
 
         [Rpc(SendTo.ClientsAndHost)]

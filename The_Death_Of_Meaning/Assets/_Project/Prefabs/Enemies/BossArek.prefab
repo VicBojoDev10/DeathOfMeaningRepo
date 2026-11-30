@@ -294,7 +294,7 @@ MonoBehaviour:
   _transicionesAdicionales:
   - {fileID: 5130183109049321329}
   - {fileID: 8481864370728030325}
-  _mostrarDebugUI: 1
+  _mostrarDebugUI: 0
 --- !u!114 &2051056658159739734
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -308,6 +308,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.AtaquesArek
   ShowTopMostFoldoutHeaderGroup: 1
+  _mostrarPanelDebugEnEditor: 0
   _prefabAtaqueMano: {fileID: 5381868843865432001, guid: 5a1ce6f4bf029484fb8a0e9ce3d79d18, type: 3}
   _puntoOrigenMano: {fileID: 0}
   _prefabAtaqueMortero: {fileID: 5721917524803759468, guid: 24ded71b584282e4487e876d73deaaec, type: 3}
@@ -459,7 +460,7 @@ MonoBehaviour:
   _jefe: {fileID: 1000000000000006}
   _ataques: {fileID: 2051056658159739734}
   _animator: {fileID: 4123018259607412739}
-  _modeloMano: {fileID: 0}
+  _modeloBase: {fileID: 7249699441208516803}
   _modelo0016: {fileID: 1331819404277248930}
   _animator0016: {fileID: 5751218534779155298}
   _faseMinimaCaminar: 2

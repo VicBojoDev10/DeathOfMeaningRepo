@@ -11,6 +11,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
+using UnityEngine.Video;
 
 namespace TDOM.Unity.Flow
 {
@@ -56,6 +57,11 @@ namespace TDOM.Unity.Flow
         [SerializeField]
         private UIWindow _gameplayUI;
 
+        [Header("Cinemática final en video")]
+        [Tooltip("Si no se asigna, se busca CinematicaVideo en BossfightEndingSequence.")]
+        [SerializeField]
+        private CinematicaVideo _videoFinal;
+
         [Header("Jefe")]
         [SerializeField]
         private bool _reproducirEnCambioDeFase;
@@ -84,6 +90,11 @@ namespace TDOM.Unity.Flow
         private Coroutine _secuencia;
         private bool _reproduciendo;
         private string _cinematicaPendiente;
+        private bool _esperarFinCinematicaFinal;
+        private bool _esperarFinVideoFinal;
+        private double _finFadeVideoFinal;
+
+        public event Action CinematicaFinalServidorTerminada;
 
         public EstadoFlujo Estado => _flujo.Estado;
         public bool EnGameplay => _flujo.Estado == EstadoFlujo.Gameplay;
@@ -92,6 +103,8 @@ namespace TDOM.Unity.Flow
         {
             foreach (var entrada in _catalogo)
                 _entradas[entrada.Id] = entrada;
+
+            ResolverVideoFinal();
 
             RepararBindingsTimelines();
             _flujo = new GameFlowStateMachine(_duracionFade * 2f);
@@ -117,6 +130,26 @@ namespace TDOM.Unity.Flow
         private void Update()
         {
             _flujo.Tick(Time.deltaTime);
+            if (
+                IsServer
+                && _esperarFinCinematicaFinal
+                && !_reproduciendo
+                && _flujo.Estado == EstadoFlujo.Gameplay
+            )
+            {
+                _esperarFinCinematicaFinal = false;
+                CinematicaFinalServidorTerminada?.Invoke();
+            }
+
+            if (IsServer && _esperarFinVideoFinal)
+            {
+                if (_finFadeVideoFinal > 0d && Time.unscaledTimeAsDouble >= _finFadeVideoFinal)
+                {
+                    _esperarFinVideoFinal = false;
+                    _finFadeVideoFinal = 0d;
+                    CinematicaFinalServidorTerminada?.Invoke();
+                }
+            }
 
             if (_reproduciendo && EsTransicionVisual(_flujo.IdActual) && _directorActual != null)
                 _jefe?.MostrarTransicionCinematica(
@@ -153,13 +186,121 @@ namespace TDOM.Unity.Flow
                 return;
             }
 
-            if (!_entradas.ContainsKey(id))
+            if (!_entradas.TryGetValue(id, out var entrada) || entrada.Director == null)
             {
-                Debug.LogWarning($"[CinematicDirector] No hay cinemática con id '{id}'");
+                Debug.LogWarning($"[CinematicDirector] No hay cinemática configurada con id '{id}'");
                 return;
             }
 
             ReproducirRpc(id);
+        }
+
+        public bool ReproducirFinal(string id)
+        {
+            ResolverVideoFinal();
+            if (
+                !IsServer
+                || !EnGameplay
+                || _esperarFinVideoFinal
+                || _esperarFinCinematicaFinal
+            )
+                return false;
+
+            if (_videoFinal != null && _videoFinal.Duracion > 0d)
+            {
+                _esperarFinVideoFinal = true;
+                _finFadeVideoFinal = 0d;
+                IniciarVideoFinalRpc(NetworkManager.ServerTime.Time);
+                return true;
+            }
+
+            if (!_entradas.TryGetValue(id, out var entrada) || entrada.Director == null)
+                return false;
+
+            _esperarFinCinematicaFinal = true;
+            Reproducir(id);
+            return true;
+        }
+
+        private void ResolverVideoFinal()
+        {
+            if (_videoFinal == null)
+            {
+                foreach (var objeto in FindObjectsByType<Transform>(
+                    FindObjectsInactive.Include,
+                    FindObjectsSortMode.None
+                ))
+                {
+                    if (objeto.name != "BossfightEndingSequence")
+                        continue;
+
+                    _videoFinal = objeto.GetComponentInChildren<CinematicaVideo>(true);
+                    if (_videoFinal == null && objeto.GetComponentInChildren<VideoPlayer>(true) != null)
+                        _videoFinal = objeto.gameObject.AddComponent<CinematicaVideo>();
+                    break;
+                }
+            }
+
+            if (_videoFinal != null)
+                _videoFinal.ReproduccionTerminada -= AlTerminarVideoFinal;
+            if (_videoFinal != null)
+                _videoFinal.SolicitudSaltar -= SolicitarSaltarVideoFinal;
+            if (_videoFinal != null)
+                _videoFinal.ReproduccionTerminada += AlTerminarVideoFinal;
+            if (_videoFinal != null)
+                _videoFinal.SolicitudSaltar += SolicitarSaltarVideoFinal;
+        }
+
+        private void AlTerminarVideoFinal()
+        {
+            FinalizarVideoFinalEnServidor();
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void IniciarVideoFinalRpc(double horaInicio)
+        {
+            if (_videoFinal == null)
+                ResolverVideoFinal();
+            if (_videoFinal == null)
+            {
+                Debug.LogError(
+                    "[CinematicDirector] Falta CinematicaVideo en BossfightEndingSequence."
+                );
+                return;
+            }
+
+            double desfase = Math.Max(0d, NetworkManager.ServerTime.Time - horaInicio);
+            GlobalGameManager.Instance?.DetenerMusicaPartida();
+            _videoFinal.Reproducir(desfase);
+            AplicarControlLocal(false);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void TerminarVideoFinalRpc()
+        {
+            _videoFinal?.Desvanecer();
+            AplicarControlLocal(true);
+        }
+
+        private void SolicitarSaltarVideoFinal()
+        {
+            if (IsServer)
+                FinalizarVideoFinalEnServidor();
+            else
+                SolicitarSaltarVideoFinalRpc();
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void SolicitarSaltarVideoFinalRpc() => FinalizarVideoFinalEnServidor();
+
+        private void FinalizarVideoFinalEnServidor()
+        {
+            if (!IsServer || !_esperarFinVideoFinal || _finFadeVideoFinal > 0d)
+                return;
+
+            Debug.Log("[CinematicDirector] Video final saltado por el jugador.");
+            TerminarVideoFinalRpc();
+            _finFadeVideoFinal = Time.unscaledTimeAsDouble + _videoFinal.DuracionFade;
         }
 
         [Rpc(SendTo.ClientsAndHost)]
