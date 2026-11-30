@@ -75,81 +75,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!1 &573571774768949438
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5867070979625431254}
-  - component: {fileID: 3660361069640373197}
-  - component: {fileID: 8936297594771907595}
-  m_Layer: 5
-  m_Name: Icon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &5867070979625431254
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 573571774768949438}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2848105432116557919}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 40, y: 40}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &3660361069640373197
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 573571774768949438}
-  m_CullTransparentMesh: 1
---- !u!114 &8936297594771907595
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 573571774768949438}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 8c9fa7c24a5a05c45ae143b807570c86, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &786365155626500342
 GameObject:
   m_ObjectHideFlags: 0
@@ -237,7 +162,7 @@ GameObject:
   - component: {fileID: 4917301587007831046}
   - component: {fileID: 891810420042830852}
   - component: {fileID: 2579658464154244106}
-  - component: {fileID: 7998585944109807923}
+  - component: {fileID: 8565405927005332385}
   m_Layer: 5
   m_Name: BtnIcon
   m_TagString: Untagged
@@ -256,14 +181,13 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.44844, y: 0.44844, z: 0.44844}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 5867070979625431254}
+  m_Children: []
   m_Father: {fileID: 303714525036824050}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 111, y: -100}
-  m_SizeDelta: {x: 516, y: 204}
+  m_AnchoredPosition: {x: 1, y: -25}
+  m_SizeDelta: {x: 590.08, y: 204}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &4917301587007831046
 CanvasRenderer:
@@ -325,9 +249,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
-    m_PressedColor: {r: 0.7882353, g: 0.6431373, b: 0.36078432, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.41960785, g: 0.4509804, b: 0.52156866, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -347,7 +271,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &7998585944109807923
+--- !u!114 &8565405927005332385
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -361,7 +285,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 2
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 1058132862074129740}
+  _fuente: {fileID: 7769115266163736533}
 --- !u!1 &1415754689632047539
 GameObject:
   m_ObjectHideFlags: 0
@@ -787,7 +711,7 @@ GameObject:
   - component: {fileID: 6905714356363982487}
   - component: {fileID: 6186734236747080844}
   - component: {fileID: 5746232464331580615}
-  - component: {fileID: 5166006926653178042}
+  - component: {fileID: 4942117960633720585}
   m_Layer: 5
   m_Name: ControllerBtn
   m_TagString: Untagged
@@ -875,9 +799,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -897,7 +821,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &5166006926653178042
+--- !u!114 &4942117960633720585
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -911,7 +835,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 0
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 1058132862074129740}
+  _fuente: {fileID: 7769115266163736533}
 --- !u!1 &2388071375972608761
 GameObject:
   m_ObjectHideFlags: 0
@@ -922,7 +846,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8258489290393807377}
   - component: {fileID: 4666986376271892595}
-  - component: {fileID: 1058132862074129740}
+  - component: {fileID: 7769115266163736533}
   m_Layer: 0
   m_Name: OptionsUI
   m_TagString: Untagged
@@ -970,7 +894,7 @@ MonoBehaviour:
   cameraSettingsButton: {fileID: 2223304249448442410}
   creditsButton: {fileID: 2745080275257123897}
   backButton: {fileID: 2579658464154244106}
---- !u!82 &1058132862074129740
+--- !u!82 &7769115266163736533
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1370,7 +1294,7 @@ GameObject:
   - component: {fileID: 1059034251100649594}
   - component: {fileID: 342210445790030433}
   - component: {fileID: 2223304249448442410}
-  - component: {fileID: 6117143834855764342}
+  - component: {fileID: 7388933011954942236}
   m_Layer: 5
   m_Name: CameraSettingsButton
   m_TagString: Untagged
@@ -1458,9 +1382,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -1480,7 +1404,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &6117143834855764342
+--- !u!114 &7388933011954942236
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1494,7 +1418,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 0
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 1058132862074129740}
+  _fuente: {fileID: 7769115266163736533}
 --- !u!1 &5821014503572131272
 GameObject:
   m_ObjectHideFlags: 0
@@ -1794,7 +1718,7 @@ GameObject:
   - component: {fileID: 5612349484581511767}
   - component: {fileID: 2378178760152114284}
   - component: {fileID: 2745080275257123897}
-  - component: {fileID: 733470923198989572}
+  - component: {fileID: 7957971040667426927}
   m_Layer: 5
   m_Name: CreditosBtn
   m_TagString: Untagged
@@ -1882,9 +1806,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -1904,7 +1828,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &733470923198989572
+--- !u!114 &7957971040667426927
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1918,7 +1842,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 0
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 1058132862074129740}
+  _fuente: {fileID: 7769115266163736533}
 --- !u!1 &7674274538525870547
 GameObject:
   m_ObjectHideFlags: 0
@@ -2368,7 +2292,7 @@ GameObject:
   - component: {fileID: 2800782027518906141}
   - component: {fileID: 2616488149281979641}
   - component: {fileID: 4463151603455313144}
-  - component: {fileID: 3479101767142008516}
+  - component: {fileID: 5514434976747005951}
   m_Layer: 5
   m_Name: VolumenBTN
   m_TagString: Untagged
@@ -2456,9 +2380,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -2478,7 +2402,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &3479101767142008516
+--- !u!114 &5514434976747005951
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2492,7 +2416,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 0
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 1058132862074129740}
+  _fuente: {fileID: 7769115266163736533}
 --- !u!1 &9002600783344935873
 GameObject:
   m_ObjectHideFlags: 0

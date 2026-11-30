@@ -16,6 +16,12 @@ namespace TDOM.Unity.Combat
 
         public bool AnclaActiva { get; internal set; }
         public bool MinionCapturado => _minionCapturadoId.Value != 0;
+        private float _cooldownAnclaRestante;
+
+        public float CooldownAnclaNormalizado =>
+            _perfil != null && _perfil.StuckDuration > 0f
+                ? Mathf.Clamp01(_cooldownAnclaRestante / _perfil.StuckDuration)
+                : 0f;
 
         [SerializeField]
         private AnchorProfile _perfil;
@@ -54,6 +60,11 @@ namespace TDOM.Unity.Combat
             0,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
+        );
+        private readonly NetworkVariable<Vector3> _direccionApuntada = new(
+            Vector3.zero,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
         );
         private float _tiempoCapturaServidor;
         private float _velocidadGiroActual;
@@ -168,21 +179,26 @@ namespace TDOM.Unity.Combat
                 return;
 
             float dt = Time.deltaTime;
+            _cooldownAnclaRestante = Mathf.Max(0f, _cooldownAnclaRestante - dt);
 
             var input = _input.Read();
             bool holdingL2R1 = input.AimHeld && input.GrappleHeld;
 
             if (_minionCapturadoId.Value != 0)
             {
+                _direccionApuntada.Value = _root.ResolverApuntado(_origen.position).Direction;
                 if (!holdingL2R1)
-                {
-                    SoltarMinionRpc();
-                    return;
-                }
+                    SoltarMinionRpc(_direccionApuntada.Value);
                 return;
             }
 
-            if (holdingL2R1 && !_root.AtaqueActivo && !AnclaActiva && !_esperandoSoltar)
+            if (
+                holdingL2R1
+                && !_root.AtaqueActivo
+                && !AnclaActiva
+                && !_esperandoSoltar
+                && _cooldownAnclaRestante <= 0f
+            )
             {
                 if (!_root.PuedePagarGancho)
                 {
@@ -204,6 +220,7 @@ namespace TDOM.Unity.Combat
                     var direccion = _root.ResolverApuntado(_origen.position).Direction;
                     LanzarAnclaRpc(_origen.position, direccion);
                     LanzarVfxAncla(direccion);
+                    _cooldownAnclaRestante = Mathf.Max(0f, _perfil.StuckDuration);
                 }
             }
             else if (AnclaActiva && !holdingL2R1)
@@ -219,6 +236,11 @@ namespace TDOM.Unity.Combat
                 _esperandoSoltar = false;
             }
         }
+
+        public Vector3 DireccionLanzamiento =>
+            _direccionApuntada.Value.sqrMagnitude > 0.001f
+                ? _direccionApuntada.Value
+                : transform.forward;
 
         public float AvanzarGiroMinion(float dt)
         {
@@ -277,11 +299,11 @@ namespace TDOM.Unity.Combat
             _tiempoCapturaServidor += dt;
             if (_tiempoCapturaServidor < Mathf.Max(0.1f, _perfil.TiempoMaximoGiroMinion))
                 return;
-            LiberarMinionServidor(transform.forward);
+            LiberarMinionServidor(DireccionLanzamiento);
         }
 
         [Rpc(SendTo.Server)]
-        private void SoltarMinionRpc() => LiberarMinionServidor(transform.forward);
+        private void SoltarMinionRpc(Vector3 direccion) => LiberarMinionServidor(direccion);
 
         private void LiberarMinionServidor(Vector3 direccion)
         {
@@ -434,6 +456,7 @@ namespace TDOM.Unity.Combat
         [Rpc(SendTo.Owner)]
         private void RechazarLanzamientoRpc()
         {
+            _cooldownAnclaRestante = 0f;
             DetenerVfxAncla();
             AnclaActiva = false;
             _lanzamientoPendiente = false;

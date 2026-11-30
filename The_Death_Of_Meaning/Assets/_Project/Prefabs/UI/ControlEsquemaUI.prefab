@@ -227,7 +227,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8258489290393807377}
   - component: {fileID: 1481538766114905687}
-  - component: {fileID: 6054895652881806678}
+  - component: {fileID: 133689015782304541}
   m_Layer: 0
   m_Name: ControlEsquemaUI
   m_TagString: Untagged
@@ -276,7 +276,7 @@ MonoBehaviour:
   squemImage: {fileID: 6770400146359343875}
   aylaEsquemaSprite: {fileID: 21300000, guid: 6cb6df8d69b5d1d4f8b938c773e42827, type: 3}
   zendreEsquemaSprite: {fileID: 21300000, guid: 7d15367464c9c7645a30cdcabbdcb6cd, type: 3}
---- !u!82 &6054895652881806678
+--- !u!82 &133689015782304541
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -385,7 +385,7 @@ GameObject:
   - component: {fileID: 4783648776219217211}
   - component: {fileID: 1724447200784903717}
   - component: {fileID: 7024829078091662162}
-  - component: {fileID: 3701436579242610381}
+  - component: {fileID: 5276327263077504521}
   m_Layer: 0
   m_Name: AylaButton
   m_TagString: Untagged
@@ -473,9 +473,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.047058824, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.7882353, g: 0.6431373, b: 0.36078432, a: 1}
-    m_SelectedColor: {r: 0.57254905, g: 0.8039216, b: 0.8039216, a: 1}
+    m_HighlightedColor: {r: 0.047058824, g: 0.9607843, b: 0.9607843, a: 0.92156863}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.57254905, g: 0.8039216, b: 0.8039216, a: 0.88235295}
     m_DisabledColor: {r: 0.41960785, g: 0.4509804, b: 0.52156866, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -495,7 +495,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &3701436579242610381
+--- !u!114 &5276327263077504521
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -509,7 +509,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 0
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 6054895652881806678}
+  _fuente: {fileID: 133689015782304541}
 --- !u!1 &2797372844139551043
 GameObject:
   m_ObjectHideFlags: 0
@@ -522,7 +522,7 @@ GameObject:
   - component: {fileID: 7114985431824532888}
   - component: {fileID: 6475627885528072438}
   - component: {fileID: 2935375273796737800}
-  - component: {fileID: 3321334840338759830}
+  - component: {fileID: 2282247120089859121}
   m_Layer: 0
   m_Name: ZendreButton (1)
   m_TagString: Untagged
@@ -610,9 +610,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.14901961, g: 1, b: 1, a: 1}
-    m_PressedColor: {r: 0.7882353, g: 0.6431373, b: 0.36078432, a: 1}
-    m_SelectedColor: {r: 0.57254905, g: 0.8039216, b: 0.8039216, a: 1}
+    m_HighlightedColor: {r: 0.14901961, g: 1, b: 1, a: 0.92156863}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.57254905, g: 0.8039216, b: 0.8039216, a: 0.88235295}
     m_DisabledColor: {r: 0.41960785, g: 0.4509804, b: 0.52156866, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -632,7 +632,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &3321334840338759830
+--- !u!114 &2282247120089859121
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -646,7 +646,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 0
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 6054895652881806678}
+  _fuente: {fileID: 133689015782304541}
 --- !u!1 &2873715141516944360
 GameObject:
   m_ObjectHideFlags: 0
@@ -2175,7 +2175,7 @@ GameObject:
   - component: {fileID: 4661503699175989437}
   - component: {fileID: 1783955387709076077}
   - component: {fileID: 7826073467355152764}
-  - component: {fileID: 1315479440583240631}
+  - component: {fileID: 2625102439394461773}
   m_Layer: 5
   m_Name: BackButton
   m_TagString: Untagged
@@ -2262,9 +2262,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
-    m_PressedColor: {r: 0.7882353, g: 0.6431373, b: 0.36078432, a: 1}
-    m_SelectedColor: {r: 0.56870764, g: 0.8037735, b: 0.8037735, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.56870764, g: 0.8037735, b: 0.8037735, a: 0.88235295}
     m_DisabledColor: {r: 0.41960785, g: 0.4509804, b: 0.52156866, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -2284,7 +2284,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &1315479440583240631
+--- !u!114 &2625102439394461773
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2298,7 +2298,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 2
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 6054895652881806678}
+  _fuente: {fileID: 133689015782304541}
 --- !u!1 &9033941965544835145
 GameObject:
   m_ObjectHideFlags: 0

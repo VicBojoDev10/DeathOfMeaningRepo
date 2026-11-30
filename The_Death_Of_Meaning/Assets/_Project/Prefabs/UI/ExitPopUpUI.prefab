@@ -196,7 +196,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8258489290393807377}
   - component: {fileID: 7548590014043112473}
-  - component: {fileID: 359730776470662687}
+  - component: {fileID: 7236583167867884249}
   m_Layer: 0
   m_Name: ExitPopUpUI
   m_TagString: Untagged
@@ -241,7 +241,7 @@ MonoBehaviour:
   firstSelectedObject: {fileID: 6315087744300144285}
   yesButton: {fileID: 8171404804530172726}
   cancelButton: {fileID: 5068044932985274492}
---- !u!82 &359730776470662687
+--- !u!82 &7236583167867884249
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -427,7 +427,7 @@ GameObject:
   - component: {fileID: 534017678019695904}
   - component: {fileID: 1933855773734164474}
   - component: {fileID: 5068044932985274492}
-  - component: {fileID: 4103470005017811693}
+  - component: {fileID: 9115209636064771858}
   m_Layer: 0
   m_Name: CancelButton
   m_TagString: Untagged
@@ -515,9 +515,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -537,7 +537,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &4103470005017811693
+--- !u!114 &9115209636064771858
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -551,7 +551,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 2
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 359730776470662687}
+  _fuente: {fileID: 7236583167867884249}
 --- !u!1 &6315087744300144285
 GameObject:
   m_ObjectHideFlags: 0
@@ -564,7 +564,7 @@ GameObject:
   - component: {fileID: 2329947335985287784}
   - component: {fileID: 4755436821413388174}
   - component: {fileID: 8171404804530172726}
-  - component: {fileID: 6332752337325612921}
+  - component: {fileID: 3802211466103897073}
   m_Layer: 0
   m_Name: SiButton
   m_TagString: Untagged
@@ -652,9 +652,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -674,7 +674,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &6332752337325612921
+--- !u!114 &3802211466103897073
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -688,7 +688,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 1
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 359730776470662687}
+  _fuente: {fileID: 7236583167867884249}
 --- !u!1 &7674981647583529326
 GameObject:
   m_ObjectHideFlags: 0

@@ -61,6 +61,8 @@ namespace TDOM.Unity.Player
         private AnchorLauncher _anchorLauncher;
 
         private PlayerCombat _combat;
+        private SfxCombate _sfxCombate;
+        private SelloSaltoJugador _selloSalto;
         private readonly InputSnapshot _inputSinControlDuranteEscalada = new InputSnapshot();
 
         private AylaPlayerLocomotionAnimator _aylaAnimator;
@@ -328,6 +330,8 @@ namespace TDOM.Unity.Player
                 _locomocion != null ? _locomocion.CooldownDashNormalizado : 0f,
                 _locomocion != null ? _locomocion.CooldownGanchoNormalizado : 0f
             );
+        public float CooldownAnclaNormalizado =>
+            _anchorLauncher != null ? _anchorLauncher.CooldownAnclaNormalizado : 0f;
         public bool SpawnInicialAplicado => _initialSpawnApplied;
         public Transform CameraTransform => _camera != null ? _camera.CamaraTransform : null;
         public PlayerInputReader InputReader => _inputReader;
@@ -344,6 +348,8 @@ namespace TDOM.Unity.Player
             _zendreLocomotionAnimator = GetComponent<ZendrePlayerLocomotionAnimator>();
             _anchorLauncher = GetComponentInChildren<AnchorLauncher>();
             _combat = GetComponentInChildren<PlayerCombat>();
+            _sfxCombate = GetComponentInChildren<SfxCombate>();
+            _selloSalto = GetComponent<SelloSaltoJugador>();
             _aylaAnimator = GetComponentInChildren<AylaPlayerLocomotionAnimator>();
             _look = CrearLookResolver(transform.eulerAngles.y);
             if (IsOwner)
@@ -479,6 +485,12 @@ namespace TDOM.Unity.Player
 
         private void OnEstadoVidaChanged(PlayerLifeState anterior, PlayerLifeState actual)
         {
+            if (IsServer && actual == PlayerLifeState.Abatido)
+                _sfxLocomocion?.Downeo();
+
+            if (IsServer && actual == PlayerLifeState.Muerto)
+                _sfxCombate?.VozMuerte();
+
             if (
                 IsServer
                 && anterior != PlayerLifeState.Vivo
@@ -523,6 +535,9 @@ namespace TDOM.Unity.Player
 
         private void OnVidaChanged(float anterior, float actual)
         {
+            if (IsServer && CurvaDestelloGolpe.EsGolpe(anterior, actual))
+                _sfxCombate?.VozDanio();
+
             if (_destelloGolpe != null && CurvaDestelloGolpe.EsGolpe(anterior, actual))
                 _destelloGolpe.Disparar();
         }
@@ -619,6 +634,10 @@ namespace TDOM.Unity.Player
 
             _inputReader.SetEntradaHabilitada(!activa);
         }
+
+        private float MultiplicadorVelocidadLocomocion =>
+            (_combat != null ? _combat.MultiplicadorVelocidadAtaque : 1f)
+            * (_selloSalto != null ? _selloSalto.MultiplicadorVelocidad : 1f);
 
         public AimSolution ResolverApuntado(Vector3 origen) =>
             _camera.ResolverApuntado(origen, out _);
@@ -1408,7 +1427,9 @@ namespace TDOM.Unity.Player
 
             // Sin energia suficiente no arranca el dash ni el doble salto.
             _locomocion.PermitirDash = EnergiaAlcanza(CostoDash);
-            _locomocion.PermitirSaltoAereo = EnergiaAlcanza(CostoSaltoAereo);
+            _locomocion.PermitirSaltoAereo =
+                EnergiaAlcanza(CostoSaltoAereo)
+                && (_selloSalto == null || _selloSalto.PermiteSaltoAereo);
             if (input.DashPressed && CostoDash > 0f && !EnergiaAlcanza(CostoDash))
                 NotificarFaltaEnergia();
             if (
@@ -1480,7 +1501,7 @@ namespace TDOM.Unity.Player
                         ModoPistola,
                         _barreraSolicitada && BarreraPerfil != null
                             ? Mathf.Clamp01(BarreraPerfil.MoveSpeedMultiplier)
-                            : (_combat != null ? _combat.MultiplicadorVelocidadAtaque : 1f),
+                            : MultiplicadorVelocidadLocomocion,
                         _combat != null && _combat.GravedadReducidaPorAtaque
                     );
             bool ganchoActivoActual = _locomocion.GanchoActivo;
@@ -1563,6 +1584,19 @@ namespace TDOM.Unity.Player
                 Vector3 posicionAntesDeMover = transform.position;
                 _motor.Apply(intent, dt, plataformaAnclada);
                 ReportarEmbestida(posicionAntesDeMover, dt, estabaEnDash);
+            }
+            if (_sfxLocomocion != null)
+            {
+                Vector3 velocidadHorizontal = _locomocion.State.Velocity;
+                velocidadHorizontal.y = 0f;
+                bool puedeReproducirParada =
+                    !_locomocion.DashActivo && !_locomocion.ClimbActivo && !bloquearTodoMovimiento;
+                _sfxLocomocion.ActualizarPasos(
+                    _locomocion.State.IsGrounded,
+                    _locomocion.Corriendo,
+                    velocidadHorizontal.magnitude,
+                    puedeReproducirParada
+                );
             }
             bool alineandoConGancho =
                 ganchoActivoActual || Time.time < _mantenerOrientacionGanchoHasta;

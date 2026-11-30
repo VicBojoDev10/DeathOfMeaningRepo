@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e92c2f8e29d68f4193880ea09c46c14, type: 3}
+  m_Name: Sfx_AylaCaminarCuero
+  m_EditorClassIdentifier: TDOM.Data::TDOM.Data.SfxBanco
+  clips:
+  - {fileID: 8300000, guid: 523e54db75ff58b42bfd86bd9cad8c01, type: 3}
+  volumen: 1
+  variacionVolumen: 0.029
+  pitch: 1
+  variacionPitch: 0.03
+  retraso: 0
+  loop: 1
+  duracionSubida: 0
+  volumenInicialSubida: 0.3
+  pitchInicialSubida: 0.8
+  mezcla3D: 0.8
+  distanciaMinima: 3
+  distanciaMaxima: 45
+  atenuacion: 0
+  maximoVoces: 1

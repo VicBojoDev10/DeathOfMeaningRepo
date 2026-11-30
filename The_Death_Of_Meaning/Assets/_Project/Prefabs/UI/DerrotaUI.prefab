@@ -339,7 +339,7 @@ GameObject:
   - component: {fileID: 7421344328450809794}
   - component: {fileID: 697668552612526900}
   - component: {fileID: 2328537376845786671}
-  - component: {fileID: 3334172922659410631}
+  - component: {fileID: 6496844644382341590}
   m_Layer: 0
   m_Name: SalirMenuButton
   m_TagString: Untagged
@@ -427,9 +427,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -449,7 +449,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &3334172922659410631
+--- !u!114 &6496844644382341590
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -463,7 +463,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 2
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 1512078150596582849}
+  _fuente: {fileID: 1537028780231821244}
 --- !u!1 &2388071375972608761
 GameObject:
   m_ObjectHideFlags: 0
@@ -474,7 +474,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8258489290393807377}
   - component: {fileID: 6189872542723176288}
-  - component: {fileID: 1512078150596582849}
+  - component: {fileID: 1537028780231821244}
   m_Layer: 0
   m_Name: DerrotaUI
   m_TagString: Untagged
@@ -520,7 +520,7 @@ MonoBehaviour:
   faseJefeText: {fileID: 6255159734717563973}
   jugarDenuevoButton: {fileID: 4552933752530683516}
   salirMenuButton: {fileID: 2328537376845786671}
---- !u!82 &1512078150596582849
+--- !u!82 &1537028780231821244
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2051,7 +2051,7 @@ GameObject:
   - component: {fileID: 2984601079626933194}
   - component: {fileID: 1217227996092489688}
   - component: {fileID: 4552933752530683516}
-  - component: {fileID: 1895570836256788556}
+  - component: {fileID: 3867032396548278265}
   m_Layer: 0
   m_Name: ReintentarButton
   m_TagString: Untagged
@@ -2139,9 +2139,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.15, g: 1, b: 1, a: 0.92156863}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 1}
+    m_SelectedColor: {r: 0.15, g: 1, b: 1, a: 0.88235295}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -2161,7 +2161,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &1895570836256788556
+--- !u!114 &3867032396548278265
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2175,7 +2175,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.UI.BotonSfx
   _tipo: 1
   _sonidos: {fileID: 11400000, guid: e7cad90fbc85dda48891a1adb653c990, type: 2}
-  _fuente: {fileID: 1512078150596582849}
+  _fuente: {fileID: 1537028780231821244}
 --- !u!1 &7674981647583529326
 GameObject:
   m_ObjectHideFlags: 0

@@ -5,6 +5,7 @@ using TDOM.Unity.Audio;
 using TDOM.Unity.Player;
 using TDOM.Unity.Vfx;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 namespace TDOM.Unity.Combat
@@ -27,6 +28,9 @@ namespace TDOM.Unity.Combat
         private VfxBase _vfxImpactoJefe;
 
         [SerializeField]
+        private VfxBase _vfxImpactoAmbiente;
+
+        [SerializeField]
         private SfxBanco _sfxImpactoAmbiente;
 
         [SerializeField]
@@ -45,6 +49,7 @@ namespace TDOM.Unity.Combat
         private bool _detenerDurantePausaGlobal;
         private bool _pausadoGlobal;
         private float _tiempoVida;
+        private bool _avanceLocalEnCliente;
 
         public float Velocidad => _velocidad;
         public float VidaMax => _vidaMax;
@@ -81,8 +86,19 @@ namespace TDOM.Unity.Combat
                 _pausadoGlobal = pausado;
         }
 
+        private void Awake()
+        {
+            _avanceLocalEnCliente = GetComponent<NetworkTransform>() == null;
+        }
+
         private void Update()
         {
+            if (_avanceLocalEnCliente && IsSpawned && !IsServer)
+            {
+                transform.position += transform.forward * (_velocidad * Time.deltaTime);
+                return;
+            }
+
             if (!IsServer || (_detenerDurantePausaGlobal && _pausadoGlobal))
                 return;
 
@@ -176,6 +192,10 @@ namespace TDOM.Unity.Combat
                     );
                     LanzarVfxImpacto(_vfxImpactoJefe, hit);
                 }
+                else
+                {
+                    LanzarVfxImpacto(_vfxImpactoAmbiente, hit);
+                }
 
                 ReproducirSfxImpacto(
                     jefe != null ? _sfxImpactoJefe : _sfxImpactoAmbiente,
@@ -203,7 +223,8 @@ namespace TDOM.Unity.Combat
                     _direccion,
                     out impacto,
                     distancia,
-                    _capas
+                    _capas,
+                    QueryTriggerInteraction.Ignore
                 );
             }
 
