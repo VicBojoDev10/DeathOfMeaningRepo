@@ -57,6 +57,7 @@ namespace TDOM.Unity.Player
         private PlayerInputReader _inputReader;
 
         private BarreraVisual _barreraVisual;
+        private bool _barreraGolpeadaDesdeActivacion;
 
         private AnchorLauncher _anchorLauncher;
 
@@ -411,7 +412,7 @@ namespace TDOM.Unity.Player
                 _barreraVisual = GetComponent<BarreraVisual>();
                 if (_barreraVisual == null)
                     _barreraVisual = gameObject.AddComponent<BarreraVisual>();
-                _barreraVisual.Configurar(BarreraPerfil);
+                _barreraVisual.Configurar(BarreraPerfil, () => FraccionEnergia);
                 BarreraActiva.OnValueChanged += AlCambiarBarrera;
                 _barreraVisual.Mostrar(BarreraActiva.Value);
             }
@@ -1324,6 +1325,8 @@ namespace TDOM.Unity.Player
                         >= FinEsperaEnergiaAlRevivir.Value
                 );
                 Energia.Value = _energyPool.Current;
+                if (BarreraActiva.Value && BarreraPerfil != null)
+                    ConsumirEnergiaParcialEnServidor(BarreraPerfil.ConsumoEnergiaPorSegundo * dt);
                 if (BarreraBloqueada.Value && _energyPool.Current >= _energyPool.Max)
                     BarreraBloqueada.Value = false;
                 if (_energyPool.Current <= 0f)
@@ -1748,15 +1751,58 @@ namespace TDOM.Unity.Player
         {
             if (!IsServer || _characterId != CharacterIds.Zendre || BarreraPerfil == null)
                 return;
-            BarreraActiva.Value =
+            bool activar =
                 activa
                 && !BarreraBloqueada.Value
                 && Energia.Value > 0f
                 && EstadoVida.Value == PlayerLifeState.Vivo;
+            if (activar && !BarreraActiva.Value)
+                _barreraGolpeadaDesdeActivacion = false;
+            BarreraActiva.Value = activar;
         }
 
-        private void AlCambiarBarrera(bool anterior, bool actual) =>
+        private float FraccionEnergia =>
+            EnergiaMaxima > 0f ? Mathf.Clamp01(Energia.Value / EnergiaMaxima) : 1f;
+
+        private void AlCambiarBarrera(bool anterior, bool actual)
+        {
             _barreraVisual?.Mostrar(actual);
+            if (actual && IsOwner && BarreraPerfil != null)
+                _camera?.Impacto(BarreraPerfil.ImpulsoCamaraActivacion);
+        }
+
+        private void ProcesarGolpeEnBarreraEnServidor(Vector3 origen, float fraccionAntes)
+        {
+            float fraccionTras = FraccionEnergiaServidor;
+            bool romper =
+                BarreraActiva.Value
+                && TDOM.Gameplay.Combat.BarreraAnimada.DebeRomperse(
+                    fraccionTras,
+                    fraccionAntes,
+                    _barreraGolpeadaDesdeActivacion,
+                    BarreraPerfil.UmbralParpadeo
+                );
+            _barreraGolpeadaDesdeActivacion = true;
+            if (romper)
+            {
+                BarreraActiva.Value = false;
+                RomperBarreraRpc();
+                return;
+            }
+            GolpeEnBarreraRpc(origen, fraccionTras);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void GolpeEnBarreraRpc(Vector3 origen, float fraccionEnergia) =>
+            _barreraVisual?.RegistrarGolpe(origen, fraccionEnergia);
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void RomperBarreraRpc() => _barreraVisual?.Romper();
+
+        private float FraccionEnergiaServidor =>
+            _energyPool != null && _energyPool.Max > 0f
+                ? Mathf.Clamp01(_energyPool.Current / _energyPool.Max)
+                : 1f;
 
         public float DistanciaParadaMinionPorBarrera(Vector3 posicionMinion)
         {
@@ -1848,6 +1894,7 @@ namespace TDOM.Unity.Player
             danioRestante = Mathf.Clamp(danioRestanteConfigurado, 0f, Mathf.Max(0f, cantidad));
             if (danioRestante >= cantidad)
                 return false;
+            float fraccionAntes = protector.FraccionEnergiaServidor;
             float interceptado = Mathf.Max(0f, cantidad - danioRestante);
             if (tipo == TipoImpactoBarreraJefe.Mano)
                 protector.ConsumirPorcentajeBarreraEnServidor(
@@ -1862,6 +1909,7 @@ namespace TDOM.Unity.Player
                     interceptado
                         * Mathf.Max(0f, protector.BarreraPerfil.BossEnergyPerDamageIntercepted)
                 );
+            protector.ProcesarGolpeEnBarreraEnServidor(origen, fraccionAntes);
             return true;
         }
 
@@ -1872,9 +1920,11 @@ namespace TDOM.Unity.Player
             PlayerRoot protector = BuscarBarreraProtectora(origen);
             if (protector == null)
                 return false;
+            float fraccionAntes = protector.FraccionEnergiaServidor;
             protector.ConsumirPorcentajeBarreraEnServidor(
                 protector.BarreraPerfil.MinionStaminaCostPercent
             );
+            protector.ProcesarGolpeEnBarreraEnServidor(origen, fraccionAntes);
             return true;
         }
 

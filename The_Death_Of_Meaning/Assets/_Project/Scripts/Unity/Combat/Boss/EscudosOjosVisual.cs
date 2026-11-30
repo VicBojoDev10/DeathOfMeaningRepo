@@ -29,6 +29,7 @@ namespace TDOM.Unity.Combat
         private sealed class EscudoDeOjo
         {
             public Collider Ojo;
+            public Renderer RendererOjo;
             public Capa[] Capas;
             public byte Empaquetado;
             public int Total; // capas con las que se puso el escudo (fija sus lugares)
@@ -40,7 +41,12 @@ namespace TDOM.Unity.Combat
 
         private UnityEngine.Camera _camara;
 
-        public EscudosOjosVisual(EscudoOjosProfile perfil, Transform jefe, HitZone[] zonas)
+        public EscudosOjosVisual(
+            EscudoOjosProfile perfil,
+            Transform jefe,
+            HitZone[] zonas,
+            Renderer[] renderersOjos
+        )
         {
             _perfil = perfil;
             _jefe = jefe;
@@ -54,6 +60,10 @@ namespace TDOM.Unity.Combat
                 var escudo = new EscudoDeOjo
                 {
                     Ojo = zonas[ojo].GetComponent<Collider>(),
+                    RendererOjo =
+                        renderersOjos != null && ojo < renderersOjos.Length
+                            ? renderersOjos[ojo]
+                            : null,
                     Capas = new Capa[EscudoOjo.MaxCapas],
                 };
 
@@ -71,6 +81,16 @@ namespace TDOM.Unity.Combat
 
                 _escudos[ojo] = escudo;
             }
+        }
+
+        /// <summary>Actualiza los anclajes cuando cambia el rig animado.</summary>
+        public void CambiarModelo(Renderer[] renderersOjos)
+        {
+            if (renderersOjos == null)
+                return;
+            for (int i = 0; i < _escudos.Length && i < renderersOjos.Length; i++)
+                if (_escudos[i] != null && renderersOjos[i] != null)
+                    _escudos[i].RendererOjo = renderersOjos[i];
         }
 
         /// <summary>
@@ -200,10 +220,11 @@ namespace TDOM.Unity.Combat
             float escalaLetra
         )
         {
-            if (escudo.Ojo == null)
+            if (escudo.Ojo == null && escudo.RendererOjo == null)
                 return;
 
-            Bounds limites = escudo.Ojo.bounds;
+            Bounds limites =
+                escudo.RendererOjo != null ? escudo.RendererOjo.bounds : escudo.Ojo.bounds;
             float radio = Mathf.Max(limites.extents.x, limites.extents.y, limites.extents.z);
             Vector3 hacia = limites.center - _jefe.position;
             Vector3 frente = hacia.sqrMagnitude > 1e-6f ? hacia.normalized : _jefe.forward;

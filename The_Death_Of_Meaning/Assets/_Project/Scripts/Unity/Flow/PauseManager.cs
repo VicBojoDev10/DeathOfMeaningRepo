@@ -569,26 +569,38 @@ namespace TDOM.Unity
             GlobalGameManager.Instance?.DetenerMusicaPartida();
             GlobalGameManager.Instance?.ReproducirMusicaMenu();
 
-            var red = NetworkManager;
-            if (red != null && red.IsListening)
-                red.Shutdown();
-
-            if (ui != null)
+            void CargarMenu()
             {
-                ui.LoadScene(
-                    "MainMenu",
-                    onSceneLoaded: () =>
-                    {
-                        ui.CloseWindow(WindowsIds.ConnectionMenuUI);
-                        ui.CloseWindow(WindowsIds.ChSelectionUI);
-                        ui.ShowWindow(WindowsIds.MainMenuUI);
-                        (ui.GetWindow(WindowsIds.MainMenuUI) as MainMenuUI)?.FocusFirstElement();
-                    }
-                );
+                if (ui != null)
+                {
+                    ui.LoadScene(
+                        "MainMenu",
+                        onSceneLoaded: () =>
+                        {
+                            ui.CloseWindow(WindowsIds.ConnectionMenuUI);
+                            ui.CloseWindow(WindowsIds.ChSelectionUI);
+                            ui.ShowWindow(WindowsIds.MainMenuUI);
+                            (
+                                ui.GetWindow(WindowsIds.MainMenuUI) as MainMenuUI
+                            )?.FocusFirstElement();
+                        }
+                    );
+                }
+                else
+                {
+                    UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+                }
             }
+
+            var conexiones = ConnectionManager.Instance;
+            if (conexiones != null)
+                conexiones.CerrarSesionParaVolverAlMenu(CargarMenu);
             else
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+                var red = NetworkManager;
+                if (red != null && red.IsListening)
+                    red.Shutdown();
+                CargarMenu();
             }
         }
     }
