@@ -114,6 +114,9 @@ namespace TDOM.Unity.Player
 
         private DetectorSaltoAterrizaje _detectorVfxSalto;
 
+        private const int MaximoImpactosSueloVfx = 8;
+        private readonly RaycastHit[] _impactosSueloVfx = new RaycastHit[MaximoImpactosSueloVfx];
+
         [SerializeField]
         private VfxBase _vfxDobleSalto;
 
@@ -1086,14 +1089,30 @@ namespace TDOM.Unity.Player
         private bool BuscarSueloBajoLosPies(out RaycastHit impacto)
         {
             Vector3 origen = transform.position + Vector3.up * _alturaRayoVfxSuelo;
-            return Physics.Raycast(
+            int cantidad = Physics.RaycastNonAlloc(
                 origen,
                 Vector3.down,
-                out impacto,
+                _impactosSueloVfx,
                 _alturaRayoVfxSuelo + _distanciaVfxAlSuelo,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore
             );
+
+            impacto = default;
+            bool encontrado = false;
+            for (int i = 0; i < cantidad; i++)
+            {
+                RaycastHit candidato = _impactosSueloVfx[i];
+                if (candidato.collider.transform.IsChildOf(transform))
+                    continue;
+                if (encontrado && candidato.distance >= impacto.distance)
+                    continue;
+
+                impacto = candidato;
+                encontrado = true;
+            }
+
+            return encontrado;
         }
 
         private void LanzarVfxDobleSalto()
