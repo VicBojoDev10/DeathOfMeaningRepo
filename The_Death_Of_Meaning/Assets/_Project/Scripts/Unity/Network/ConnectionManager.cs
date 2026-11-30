@@ -16,6 +16,8 @@ namespace TDOM.Unity
     {
         private const float TiempoMaxCierreRed = 10f;
         private const ushort PuertoPartida = 7777;
+        private const string MensajeConexionPerdida = "Se perdió la conexión con la partida.";
+        private const string MensajeJugadorDesconectado = "El otro jugador se desconectó.";
 
         [SerializeField]
         private GameObject gameFlowNetworkPrefab;
@@ -36,6 +38,7 @@ namespace TDOM.Unity
 
         private readonly SessionStatus _status = new();
         private readonly HashSet<ulong> _clientesAprobadosPendientes = new();
+        private readonly HashSet<ulong> _clientesEnSesion = new();
         public event Action<EstadoSesion> OnEstadoCambiado;
         public event Action<int> OnJugadoresCambiado;
         public event Action OnCargaEscenaIniciada;
@@ -49,6 +52,7 @@ namespace TDOM.Unity
         private float _finTiempoLimiteConexion = -1f;
         private bool _cerrandoRed;
         private bool _intentoComoCliente;
+        private bool _partidaEnCurso;
         private int _ultimoSegundoNotificado = -1;
 
         public bool CerrandoRed => _cerrandoRed;
@@ -77,11 +81,23 @@ namespace TDOM.Unity
             SuscribirEventosNetwork();
         }
 
-        private void OnEnable() => SuscribirEventosNetwork();
+        private void OnEnable()
+        {
+            SuscribirEventosNetwork();
+            GameSessionManager.PartidaIniciada += MarcarPartidaEnCurso;
+        }
 
-        private void OnDisable() => DesuscribirEventosNetwork();
+        private void OnDisable()
+        {
+            DesuscribirEventosNetwork();
+            GameSessionManager.PartidaIniciada -= MarcarPartidaEnCurso;
+        }
 
-        private void OnDestroy() => DesuscribirEventosNetwork();
+        private void OnDestroy()
+        {
+            DesuscribirEventosNetwork();
+            GameSessionManager.PartidaIniciada -= MarcarPartidaEnCurso;
+        }
 
         private void Update()
         {
@@ -324,6 +340,7 @@ namespace TDOM.Unity
 
             SuscribirEventosNetwork();
             _clientesAprobadosPendientes.Clear();
+            _clientesEnSesion.Clear();
             _intentoComoCliente = comoCliente;
             DetenerTimeout();
             return true;
@@ -384,15 +401,28 @@ namespace TDOM.Unity
             CerrarRed(EstadoSesion.Cancelada, mostrarMensaje ? mensaje : null, false);
         }
 
-        private void CerrarRed(EstadoSesion estadoFinal, string mensaje, bool diferir)
+        private void CerrarRed(
+            EstadoSesion estadoFinal,
+            string mensaje,
+            bool diferir,
+            Action alCompletar = null
+        )
         {
             if (_cerrandoRed)
                 return;
 
             _cerrandoRed = true;
             DetenerTimeout();
-            StartCoroutine(CerrarRedCoroutine(estadoFinal, mensaje, diferir));
+            StartCoroutine(CerrarRedCoroutine(estadoFinal, mensaje, diferir, alCompletar));
         }
+
+        private void CerrarRedPorConexionPerdida(string mensaje)
+        {
+            Action regresoAlMenu = _partidaEnCurso ? RegresoMenuPrincipal.Ejecutar : null;
+            CerrarRed(EstadoSesion.Error, mensaje, true, regresoAlMenu);
+        }
+
+        private void MarcarPartidaEnCurso() => _partidaEnCurso = true;
 
         /// <summary>Cierra por completo la sesión antes de permitir volver a la pantalla de menú.</summary>
         public void CerrarSesionParaVolverAlMenu(Action alCompletar)
@@ -460,8 +490,10 @@ namespace TDOM.Unity
             }
 
             _clientesAprobadosPendientes.Clear();
+            _clientesEnSesion.Clear();
             _cerrandoRed = false;
             _intentoComoCliente = false;
+            _partidaEnCurso = false;
 
             OnJugadoresCambiado?.Invoke(0);
             CambiarEstado(estadoFinal);
@@ -514,6 +546,7 @@ namespace TDOM.Unity
                     + $"servidor={networkManager.IsServer}, total={networkManager.ConnectedClientsList.Count}."
             );
             _clientesAprobadosPendientes.Remove(clientId);
+            _clientesEnSesion.Add(clientId);
             if (_cerrandoRed)
                 return;
 
@@ -537,6 +570,7 @@ namespace TDOM.Unity
         private void HandleClientDisconnected(ulong clientId)
         {
             _clientesAprobadosPendientes.Remove(clientId);
+            bool estabaEnSesion = _clientesEnSesion.Remove(clientId);
             var networkManager = NetworkManager.Singleton;
             Debug.LogWarning(
                 $"[ConnectionManager] Cliente desconectado: id={clientId}, motivo='{networkManager?.DisconnectReason}'."
@@ -565,13 +599,19 @@ namespace TDOM.Unity
                             motivo = "Partida en curso";
                     }
                     if (string.IsNullOrWhiteSpace(motivo))
-                        motivo = "Se perdió la conexión con la partida.";
-                    CerrarRed(EstadoSesion.Error, motivo, true);
+                        motivo = MensajeConexionPerdida;
+                    CerrarRedPorConexionPerdida(motivo);
                 }
                 else
                 {
-                    CerrarRed(EstadoSesion.Error, null, true);
+                    CerrarRedPorConexionPerdida(null);
                 }
+                return;
+            }
+
+            if (networkManager.IsServer && _partidaEnCurso && estabaEnSesion)
+            {
+                CerrarRedPorConexionPerdida(MensajeJugadorDesconectado);
                 return;
             }
 
@@ -608,7 +648,7 @@ namespace TDOM.Unity
                 return;
 
             if (_status.Estado == EstadoSesion.Conectando || _status.Estado == EstadoSesion.Listo)
-                CerrarRed(EstadoSesion.Error, "Se perdió la conexión con la partida.", true);
+                CerrarRedPorConexionPerdida(MensajeConexionPerdida);
         }
 
         private void DesuscribirEventosEscena()
@@ -648,7 +688,7 @@ namespace TDOM.Unity
             if (_intentoComoCliente && _status.Estado == EstadoSesion.Conectando)
                 return;
 
-            CerrarRed(EstadoSesion.Error, "Falló la conexión de red.", true);
+            CerrarRedPorConexionPerdida("Falló la conexión de red.");
         }
 
         private void CambiarEstado(EstadoSesion nuevoEstado)
