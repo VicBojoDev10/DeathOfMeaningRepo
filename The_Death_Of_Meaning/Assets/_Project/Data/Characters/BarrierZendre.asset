@@ -37,3 +37,23 @@ MonoBehaviour:
   VisualBaseHeight: 0.2
   VisualForwardOffset: 0.59
   VisualCurveDepth: 1.09
+  DuracionDespliegue: 0.25
+  DuracionGuardado: 0.2
+  DuracionRuptura: 0.75
+  BrilloBordeDespliegue: 2.5
+  RadioOndaPiso: 3.2
+  DuracionOndaPiso: 0.45
+  ImpulsoCamaraActivacion: 0.3
+  DuracionOndaImpacto: 0.5
+  RadioOndaImpacto: 1.6
+  AnchoOndaImpacto: 0.35
+  ColorEnergiaMedia: {r: 1, g: 0.68, b: 0.18, a: 0.5}
+  ColorEnergiaBaja: {r: 1, g: 0.2, b: 0.15, a: 0.55}
+  UmbralEnergiaMedia: 0.6
+  UmbralEnergiaBaja: 0.3
+  UmbralParpadeo: 0.25
+  VelocidadParpadeo: 9
+  ConsumoEnergiaPorSegundo: 0
+  ColorGrietas: {r: 1.6, g: 1.9, b: 2.2, a: 1}
+  Fragmentos: 18
+  VelocidadFragmentos: 4.5
