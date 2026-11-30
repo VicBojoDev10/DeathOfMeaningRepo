@@ -17,6 +17,8 @@ namespace TDOM.Unity
 
     public sealed class ArenaEncounterNetwork : NetworkBehaviour
     {
+        [SerializeField]
+        private bool _mostrarPanelDebugEnEditor;
         public static ArenaEncounterNetwork Instance { get; private set; }
         public static event Action<bool> PuertasSolicitadas;
         public static event Action<bool> TriggersArenaHabilitados;
@@ -366,7 +368,7 @@ namespace TDOM.Unity
 #if UNITY_EDITOR
         private void OnGUI()
         {
-            if (!IsSpawned || !IsServer)
+            if (!_mostrarPanelDebugEnEditor || !IsSpawned || !IsServer)
                 return;
             GUILayout.BeginArea(
                 new Rect(
