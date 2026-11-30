@@ -558,50 +558,19 @@ namespace TDOM.Unity
         [Rpc(SendTo.ClientsAndHost)]
         private void SalirAlMenuClientRpc()
         {
-            var ui = UiManager.Instance;
-            ui?.CloseWindow(WindowsIds.PausaUI);
-            ui?.CloseWindow(WindowsIds.RetryPopUpUI);
-            ui?.CloseWindow(WindowsIds.ExitPopUpUI);
-            ui?.CloseGameplayWindow();
-            ui?.CloseWindow("victoriaui");
-            ui?.CloseWindow(WindowsIds.DerrotaUI);
-
-            GlobalGameManager.Instance?.DetenerMusicaPartida();
-            GlobalGameManager.Instance?.ReproducirMusicaMenu();
-
-            void CargarMenu()
-            {
-                if (ui != null)
-                {
-                    ui.LoadScene(
-                        "MainMenu",
-                        onSceneLoaded: () =>
-                        {
-                            ui.CloseWindow(WindowsIds.ConnectionMenuUI);
-                            ui.CloseWindow(WindowsIds.ChSelectionUI);
-                            ui.ShowWindow(WindowsIds.MainMenuUI);
-                            (
-                                ui.GetWindow(WindowsIds.MainMenuUI) as MainMenuUI
-                            )?.FocusFirstElement();
-                        }
-                    );
-                }
-                else
-                {
-                    UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
-                }
-            }
+            RegresoMenuPrincipal.CerrarVentanasDePartida();
 
             var conexiones = ConnectionManager.Instance;
             if (conexiones != null)
-                conexiones.CerrarSesionParaVolverAlMenu(CargarMenu);
-            else
             {
-                var red = NetworkManager;
-                if (red != null && red.IsListening)
-                    red.Shutdown();
-                CargarMenu();
+                conexiones.CerrarSesionParaVolverAlMenu(RegresoMenuPrincipal.CargarMenu);
+                return;
             }
+
+            var red = NetworkManager;
+            if (red != null && red.IsListening)
+                red.Shutdown();
+            RegresoMenuPrincipal.CargarMenu();
         }
     }
 }

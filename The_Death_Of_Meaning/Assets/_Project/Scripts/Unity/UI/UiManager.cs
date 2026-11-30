@@ -296,6 +296,7 @@ namespace TDOM.Unity.UI
         public const string RetryPopUpUI = "retrypopupui";
         public const string ExitPopUpUI = "exitpopupui";
         public const string DerrotaUI = "derrotaui";
+        public const string VictoriaUI = "victoriaui";
         public const string CancelHostUI = "cancelhostui";
         public const string ControllerReconnectUI = "controllerreconnectui";
         public const string ZendreGameplayUI = "zendregameplayui";

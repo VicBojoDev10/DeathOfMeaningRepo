@@ -5208,6 +5208,7 @@ MonoBehaviour:
   _vfx: {fileID: 2189285926878354938}
   _sfx: {fileID: 8416501883112718312}
   _vfxRed: {fileID: 2102127513358069341}
+  _vfxGolpeSoloAlImpactar: 1
   _vfxGolpeLigero: {fileID: 2884108901446239930, guid: 24f306be62a0ff54fb88dc60829ecdbc, type: 3}
   _origenVfxGolpeLigero: {fileID: 1955049811738589453}
   _vfxSigueLaEstela: 1
@@ -5218,37 +5219,45 @@ MonoBehaviour:
     Giro: {x: 0, y: 0, z: 45}
     GiroEspejo: {x: 0, y: 0, z: -45}
     Retardo: 0.23333333
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 1468182131369145917, guid: 2981b4704fcd53846b702762c1ea7b5b, type: 3}
     Giro: {x: 0, y: 0, z: -45}
     GiroEspejo: {x: 0, y: 0, z: 45}
     Retardo: 0.11108333
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 1468182131369145917, guid: 2981b4704fcd53846b702762c1ea7b5b, type: 3}
     Giro: {x: 0, y: 0, z: 45}
     GiroEspejo: {x: 0, y: 0, z: -45}
     Retardo: 0
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 5534014483893106727, guid: 957ffe9343a4360439de413544697c92, type: 3}
     Giro: {x: 0, y: 0, z: -45}
     GiroEspejo: {x: 0, y: 0, z: 45}
     Retardo: 0.307125
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 5534014483893106727, guid: 957ffe9343a4360439de413544697c92, type: 3}
     Giro: {x: 0, y: 0, z: 45}
     GiroEspejo: {x: 0, y: 0, z: -45}
     Retardo: 0.17972499
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 5534014483893106727, guid: 957ffe9343a4360439de413544697c92, type: 3}
     Giro: {x: 0, y: 0, z: -45}
     GiroEspejo: {x: 0, y: 0, z: 45}
     Retardo: 0.27527505
+    EfectoAlImpactar: {fileID: 0}
   _vfxComboPorGolpe: []
   _vfxCargado:
     Efecto: {fileID: 0}
     Giro: {x: 0, y: 0, z: 45}
     GiroEspejo: {x: 0, y: 0, z: -45}
     Retardo: 0.75
+    EfectoAlImpactar: {fileID: 0}
   _vfxArcoCargado:
     Efecto: {fileID: 0}
     Giro: {x: 0, y: 0, z: 0}
     GiroEspejo: {x: 0, y: 0, z: 0}
     Retardo: 0
+    EfectoAlImpactar: {fileID: 0}
   _vfxCargadoPorEtapa:
   - {fileID: 2884108901446239930, guid: 24f306be62a0ff54fb88dc60829ecdbc, type: 3}
   - {fileID: 1468182131369145917, guid: 2981b4704fcd53846b702762c1ea7b5b, type: 3}
@@ -5261,6 +5270,8 @@ MonoBehaviour:
   - -1.2
   - 1.2
   _adelantoCargadoCentral: 0.6
+  _vfxCargadoAlturaFija: 1
+  _alturaVfxCargado: 0.3
   _vfxTornadoGiro: {fileID: 180731170448229091, guid: 3ca91bf5d2c20204c8bdab81cad25033, type: 3}
   _vfxArcoGiro: {fileID: 6945839565811079433, guid: 1ade4517ad691ed45b21b9b2872ce838, type: 3}
   _inclinacionesArcoGiro:
@@ -5693,6 +5704,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fb6cd3a37f527734da92a3f4baf663dc, type: 2}
   - {fileID: 11400000, guid: c721d315ac420d440b91739b7ed49032, type: 2}
   - {fileID: 11400000, guid: 718f6969a53c4c146bb6655513245efa, type: 2}
+  _capaGolpe: {fileID: 11400000, guid: 6dadb70465e2c9f41981993229159bfa, type: 2}
   _disparo: {fileID: 0}
   _disparoCargado: {fileID: 0}
   _cargaLoop: {fileID: 11400000, guid: a745e939ba8540843b414cf9e66f8dc8, type: 2}
