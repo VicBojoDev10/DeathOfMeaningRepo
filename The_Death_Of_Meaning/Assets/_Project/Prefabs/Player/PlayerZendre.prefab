@@ -341,6 +341,7 @@ MonoBehaviour:
   _vfx: {fileID: 6087383552892531074}
   _sfx: {fileID: 8024801250871442147}
   _vfxRed: {fileID: 180704491247187337}
+  _vfxGolpeSoloAlImpactar: 1
   _vfxGolpeLigero: {fileID: 8337503244343293207, guid: 08d72c306c3b8874eaed6937f723b172, type: 3}
   _origenVfxGolpeLigero: {fileID: 0}
   _vfxSigueLaEstela: 1
@@ -351,33 +352,40 @@ MonoBehaviour:
     Giro: {x: 0, y: 0, z: 0}
     GiroEspejo: {x: 0, y: 0, z: 18}
     Retardo: 0.5
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 8337503244343293207, guid: 08d72c306c3b8874eaed6937f723b172, type: 3}
     Giro: {x: 0, y: 0, z: 18}
     GiroEspejo: {x: 0, y: 0, z: 0}
     Retardo: 0.65
+    EfectoAlImpactar: {fileID: 0}
   _vfxComboPorGolpe:
   - Efecto: {fileID: 2214815124617221787, guid: 1fbccb667088bb44c976711656e89bf3, type: 3}
     Giro: {x: 0, y: 0, z: 0}
     GiroEspejo: {x: 0, y: 0, z: 0}
     Retardo: 0.17
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 211642333777795746, guid: 8d67787eac7cd6441bd8ac7d19e63e32, type: 3}
     Giro: {x: 0, y: 0, z: 0}
     GiroEspejo: {x: 0, y: 0, z: 0}
     Retardo: 0.56
+    EfectoAlImpactar: {fileID: 0}
   - Efecto: {fileID: 8670656540310496766, guid: 0722c08613767db49a67a8501b570c1b, type: 3}
     Giro: {x: 0, y: 0, z: 0}
     GiroEspejo: {x: 0, y: 0, z: 0}
     Retardo: 2.24
+    EfectoAlImpactar: {fileID: 8670656540310496766, guid: dbf57e25f41f4004d9e2cfd5a9c48460, type: 3}
   _vfxCargado:
     Efecto: {fileID: 0}
     Giro: {x: 0, y: 0, z: 45}
     GiroEspejo: {x: 0, y: 0, z: -45}
     Retardo: 1.3000001
+    EfectoAlImpactar: {fileID: 0}
   _vfxArcoCargado:
     Efecto: {fileID: 8670656540310496766, guid: f433092a41e9d8647be42e468cec6077, type: 3}
     Giro: {x: 0, y: 0, z: 0}
     GiroEspejo: {x: 0, y: 0, z: 0}
     Retardo: 0.9333334
+    EfectoAlImpactar: {fileID: 0}
   _vfxCargadoPorEtapa: []
   _vfxCargadoGrandePorEtapa: []
   _desplazamientosCargadoLaterales:
