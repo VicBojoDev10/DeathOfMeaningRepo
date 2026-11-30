@@ -63,6 +63,8 @@ namespace TDOM.Unity.Combat
             public bool Espejo;
             public Vector3 Desplazamiento;
             public float HoraPrevista;
+            public bool EsGiro;
+            public bool AlturaFija;
         }
 
         [Header("Vfx en red de los golpes ligeros")]
@@ -158,6 +160,12 @@ namespace TDOM.Unity.Combat
         [SerializeField, Min(0f)]
         [Tooltip("Metros que la silueta grande del centro sale por delante de las laterales.")]
         private float _adelantoCargadoCentral = 0.6f;
+
+        [SerializeField]
+        private bool _vfxCargadoAlturaFija;
+
+        [SerializeField]
+        private float _alturaVfxCargado;
 
         [SerializeField]
         [Tooltip("Tornado de siluetas que sale en cada corte del cargado de giros.")]
@@ -948,27 +956,49 @@ namespace TDOM.Unity.Combat
             VfxGolpeLigero lateral = _vfxCargado;
             lateral.Efecto = EfectoCargado(progreso);
             foreach (float desplazamiento in _desplazamientosCargadoLaterales)
-                ProgramarVfxGolpe(lateral, espejo, Vector3.right * desplazamiento);
+                ProgramarVfxGolpe(
+                    lateral,
+                    espejo,
+                    Vector3.right * desplazamiento,
+                    _vfxCargadoAlturaFija
+                );
 
             VfxBase grande = EfectoPorEtapa(_vfxCargadoGrandePorEtapa, progreso);
             VfxGolpeLigero central = lateral;
             if (grande != null)
                 central.Efecto = grande;
-            ProgramarVfxGolpe(central, espejo, Vector3.forward * _adelantoCargadoCentral);
+            ProgramarVfxGolpe(
+                central,
+                espejo,
+                Vector3.forward * _adelantoCargadoCentral,
+                _vfxCargadoAlturaFija
+            );
         }
 
-        private void ProgramarVfxGolpe(VfxGolpeLigero ajuste, bool espejo, Vector3 desplazamiento)
+        private void ProgramarVfxGolpe(
+            VfxGolpeLigero ajuste,
+            bool espejo,
+            Vector3 desplazamiento,
+            bool alturaFija = false
+        )
         {
             if (!_vfxGolpeSoloAlImpactar)
             {
-                StartCoroutine(LanzarVfxGolpeLigeroConRetardo(ajuste, espejo, desplazamiento));
+                StartCoroutine(
+                    LanzarVfxGolpeLigeroConRetardo(ajuste, espejo, desplazamiento, alturaFija)
+                );
                 return;
             }
 
-            AgregarVfxPendiente(ajuste, espejo, desplazamiento);
+            AgregarVfxPendiente(ajuste, espejo, desplazamiento, alturaFija);
         }
 
-        private void AgregarVfxPendiente(VfxGolpeLigero ajuste, bool espejo, Vector3 desplazamiento)
+        private void AgregarVfxPendiente(
+            VfxGolpeLigero ajuste,
+            bool espejo,
+            Vector3 desplazamiento,
+            bool alturaFija = false
+        )
         {
             _vfxPendientes.Agregar(
                 new VfxPendiente
@@ -977,6 +1007,7 @@ namespace TDOM.Unity.Combat
                     Espejo = espejo,
                     Desplazamiento = desplazamiento,
                     HoraPrevista = Time.time + ajuste.Retardo,
+                    AlturaFija = alturaFija,
                 }
             );
         }
@@ -988,13 +1019,20 @@ namespace TDOM.Unity.Combat
 
             foreach (VfxPendiente pendiente in _vfxConfirmados)
             {
+                if (pendiente.EsGiro)
+                {
+                    LanzarVfxTornadoGiro();
+                    continue;
+                }
+
                 VfxGolpeLigero ajuste = pendiente.Ajuste;
                 ajuste.Retardo = Mathf.Max(0f, pendiente.HoraPrevista - Time.time);
                 StartCoroutine(
                     LanzarVfxGolpeLigeroConRetardo(
                         ajuste,
                         pendiente.Espejo,
-                        pendiente.Desplazamiento
+                        pendiente.Desplazamiento,
+                        pendiente.AlturaFija
                     )
                 );
             }
@@ -1013,6 +1051,18 @@ namespace TDOM.Unity.Combat
         {
             int etapa = _cargaArma != null ? _cargaArma.EtapaDe(progreso) : EtapasCarga.SinEtapa;
             return etapa >= 0 && etapa < efectos.Length ? efectos[etapa] : null;
+        }
+
+        private void ProgramarVfxGiro()
+        {
+            if (!_vfxGolpeSoloAlImpactar)
+            {
+                LanzarVfxTornadoGiro();
+                return;
+            }
+
+            _golpeVfx = _vfxPendientes.IniciarGolpe();
+            _vfxPendientes.Agregar(new VfxPendiente { EsGiro = true });
         }
 
         private void LanzarVfxTornadoGiro()
@@ -1042,7 +1092,8 @@ namespace TDOM.Unity.Combat
         private IEnumerator LanzarVfxGolpeLigeroConRetardo(
             VfxGolpeLigero ajuste,
             bool espejo,
-            Vector3 desplazamientoLocal = default
+            Vector3 desplazamientoLocal = default,
+            bool alturaFija = false
         )
         {
             yield return new WaitForSeconds(ajuste.Retardo);
@@ -1062,9 +1113,13 @@ namespace TDOM.Unity.Combat
                 rotacion = rotacionEstela * Quaternion.Euler(_giroVfxEnEstela);
             }
 
+            Vector3 destino = posicion + transform.rotation * desplazamientoLocal;
+            if (alturaFija)
+                destino.y = transform.position.y + _alturaVfxCargado;
+
             _vfxRed.Lanzar(
                 ajuste.Efecto != null ? ajuste.Efecto : _vfxGolpeLigero,
-                posicion + transform.rotation * desplazamientoLocal,
+                destino,
                 rotacion,
                 MarcoTajo.Avance(transform.forward, _avanceVfxGolpeLigero)
             );
@@ -1227,7 +1282,7 @@ namespace TDOM.Unity.Combat
             if (!IsOwner || _incapacitado || !_girosEnCurso)
                 return;
 
-            LanzarVfxTornadoGiro();
+            ProgramarVfxGiro();
             if (_hitbox == null)
                 return;
 
