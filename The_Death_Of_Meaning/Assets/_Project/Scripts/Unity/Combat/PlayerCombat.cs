@@ -926,7 +926,7 @@ namespace TDOM.Unity.Combat
             )
                 return;
 
-            ProgramarVfxGolpe(_vfxComboPorGolpe[indice], espejo, Vector3.zero);
+            StartCoroutine(LanzarVfxGolpeLigeroConRetardo(_vfxComboPorGolpe[indice], espejo));
         }
 
         private void LanzarVfxCargado(float progreso, bool espejo)
