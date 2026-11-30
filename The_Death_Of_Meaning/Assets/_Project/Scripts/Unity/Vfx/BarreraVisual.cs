@@ -45,6 +45,11 @@ namespace TDOM.Unity.Vfx
         private const float SuavizadoGrieta = 0.35f;
         private const float RuidoOrdenGrietas = 0.25f;
         private const float AnchoGrieta = 1.6f;
+        private const int LadosHexagono = 6;
+        private const int ColumnaHexagonoFragmento = 5;
+        private const int FilaHexagonoFragmento = 13;
+        private const float MargenUvFragmento = 1.04f;
+        private const float EscalaFragmento = 0.2f;
         private static readonly int TexturaPrincipalId = Shader.PropertyToID("_MainTex");
 
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -150,7 +155,7 @@ namespace TDOM.Unity.Vfx
                     "Fragmento",
                     _contenedorFragmentos,
                     _meshFragmento,
-                    perfil.VisualMaterial,
+                    _materialPanel,
                     out var rendererFragmento
                 );
                 rendererFragmento.SetPropertyBlock(_bloque);
@@ -520,18 +525,46 @@ namespace TDOM.Unity.Vfx
 
         private Mesh CrearMallaFragmento()
         {
-            float ancho = _perfil.VisualRadius / 3f;
-            float alto = _perfil.VisualHeight / 4f;
-            var mesh = new Mesh { name = "Fragmento barrera" };
-            mesh.vertices = new[]
+            float radio = _perfil.VisualRadius * EscalaFragmento;
+            Vector2 centroUv =
+                new Vector2(
+                    RadioHexagono
+                        * Raiz3
+                        * (ColumnaHexagonoFragmento + FilaHexagonoFragmento * 0.5f),
+                    RadioHexagono * 1.5f * FilaHexagonoFragmento
+                ) / TamanoTextura;
+            float radioUv = RadioHexagono * MargenUvFragmento / TamanoTextura;
+            var vertices = new Vector3[LadosHexagono + 1];
+            var uvs = new Vector2[LadosHexagono + 1];
+            var colores = new Color[LadosHexagono + 1];
+            var triangulos = new int[LadosHexagono * 6];
+            uvs[0] = centroUv;
+            colores[0] = Color.white;
+            for (int i = 0; i < LadosHexagono; i++)
             {
-                new Vector3(-ancho * 0.5f, -alto * 0.4f, 0f),
-                new Vector3(ancho * 0.6f, -alto * 0.5f, 0f),
-                new Vector3(ancho * 0.1f, alto * 0.55f, 0f),
+                float angulo = (30f + 60f * i) * Mathf.Deg2Rad;
+                var direccion = new Vector2(Mathf.Cos(angulo), Mathf.Sin(angulo));
+                vertices[i + 1] = direccion * radio;
+                uvs[i + 1] = centroUv + direccion * radioUv;
+                colores[i + 1] = Color.white;
+                int siguiente = (i + 1) % LadosHexagono + 1;
+                int baseFrente = i * 6;
+                triangulos[baseFrente] = 0;
+                triangulos[baseFrente + 1] = siguiente;
+                triangulos[baseFrente + 2] = i + 1;
+                triangulos[baseFrente + 3] = 0;
+                triangulos[baseFrente + 4] = i + 1;
+                triangulos[baseFrente + 5] = siguiente;
+            }
+
+            var mesh = new Mesh
+            {
+                name = "Fragmento barrera",
+                vertices = vertices,
+                uv = uvs,
+                colors = colores,
+                triangles = triangulos,
             };
-            mesh.uv = new[] { Vector2.zero, Vector2.right, Vector2.up };
-            mesh.colors = new[] { Color.white, Color.white, Color.white };
-            mesh.triangles = new[] { 0, 1, 2, 2, 1, 0 };
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
