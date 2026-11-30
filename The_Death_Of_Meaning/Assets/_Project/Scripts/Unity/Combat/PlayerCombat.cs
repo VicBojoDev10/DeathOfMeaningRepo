@@ -55,9 +55,25 @@ namespace TDOM.Unity.Combat
             public float Retardo;
         }
 
+        private struct VfxPendiente
+        {
+            public VfxGolpeLigero Ajuste;
+            public bool Espejo;
+            public Vector3 Desplazamiento;
+            public float HoraPrevista;
+        }
+
         [Header("Vfx en red de los golpes ligeros")]
         [SerializeField]
         private VfxRed _vfxRed;
+
+        [SerializeField]
+        private bool _vfxGolpeSoloAlImpactar;
+
+        private readonly VfxPendientesDeImpacto<VfxPendiente> _vfxPendientes =
+            new VfxPendientesDeImpacto<VfxPendiente>();
+        private readonly List<VfxPendiente> _vfxConfirmados = new List<VfxPendiente>();
+        private int _golpeVfx;
 
         [SerializeField, FormerlySerializedAs("_vfxPrimerGolpe")]
         private VfxBase _vfxGolpeLigero;
@@ -835,6 +851,7 @@ namespace TDOM.Unity.Combat
             if (_vfx != null)
                 _vfx.Golpe(evento.ComboIndex, cargado, evento.ChargeRatio);
             ReproducirSfxGolpe(evento.ComboIndex, cargado);
+            _golpeVfx = _vfxPendientes.IniciarGolpe();
             LanzarVfxGolpeLigero(evento, cargado, espejo);
             LanzarVfxCombo(evento, cargado, espejo, ligeros);
             _debugFeedback?.FlashActive(0.1f);
@@ -893,9 +910,7 @@ namespace TDOM.Unity.Combat
             if (evento.ComboIndex < 0 || evento.ComboIndex >= _vfxPorGolpeLigero.Length)
                 return;
 
-            StartCoroutine(
-                LanzarVfxGolpeLigeroConRetardo(_vfxPorGolpeLigero[evento.ComboIndex], espejo)
-            );
+            ProgramarVfxGolpe(_vfxPorGolpeLigero[evento.ComboIndex], espejo, Vector3.zero);
         }
 
         private void LanzarVfxCombo(AttackEvent evento, bool cargado, bool espejo, int ligeros)
@@ -911,7 +926,7 @@ namespace TDOM.Unity.Combat
             )
                 return;
 
-            StartCoroutine(LanzarVfxGolpeLigeroConRetardo(_vfxComboPorGolpe[indice], espejo));
+            ProgramarVfxGolpe(_vfxComboPorGolpe[indice], espejo, Vector3.zero);
         }
 
         private void LanzarVfxCargado(float progreso, bool espejo)
@@ -919,22 +934,55 @@ namespace TDOM.Unity.Combat
             VfxGolpeLigero lateral = _vfxCargado;
             lateral.Efecto = EfectoCargado(progreso);
             foreach (float desplazamiento in _desplazamientosCargadoLaterales)
-                StartCoroutine(
-                    LanzarVfxGolpeLigeroConRetardo(lateral, espejo, Vector3.right * desplazamiento)
-                );
+                ProgramarVfxGolpe(lateral, espejo, Vector3.right * desplazamiento);
 
             VfxBase grande = EfectoPorEtapa(_vfxCargadoGrandePorEtapa, progreso);
             VfxGolpeLigero central = lateral;
             if (grande != null)
                 central.Efecto = grande;
-            StartCoroutine(
-                LanzarVfxGolpeLigeroConRetardo(
-                    central,
-                    espejo,
-                    Vector3.forward * _adelantoCargadoCentral
-                )
+            ProgramarVfxGolpe(central, espejo, Vector3.forward * _adelantoCargadoCentral);
+        }
+
+        private void ProgramarVfxGolpe(VfxGolpeLigero ajuste, bool espejo, Vector3 desplazamiento)
+        {
+            if (!_vfxGolpeSoloAlImpactar)
+            {
+                StartCoroutine(LanzarVfxGolpeLigeroConRetardo(ajuste, espejo, desplazamiento));
+                return;
+            }
+
+            _vfxPendientes.Agregar(
+                new VfxPendiente
+                {
+                    Ajuste = ajuste,
+                    Espejo = espejo,
+                    Desplazamiento = desplazamiento,
+                    HoraPrevista = Time.time + ajuste.Retardo,
+                }
             );
         }
+
+        private void LanzarVfxConfirmados(int golpe)
+        {
+            if (!_vfxPendientes.Confirmar(golpe, _vfxConfirmados))
+                return;
+
+            foreach (VfxPendiente pendiente in _vfxConfirmados)
+            {
+                VfxGolpeLigero ajuste = pendiente.Ajuste;
+                ajuste.Retardo = Mathf.Max(0f, pendiente.HoraPrevista - Time.time);
+                StartCoroutine(
+                    LanzarVfxGolpeLigeroConRetardo(
+                        ajuste,
+                        pendiente.Espejo,
+                        pendiente.Desplazamiento
+                    )
+                );
+            }
+        }
+
+        [Rpc(SendTo.Owner)]
+        private void GolpeConfirmadoRpc(int golpe) => LanzarVfxConfirmados(golpe);
 
         private VfxBase EfectoCargado(float progreso)
         {
@@ -1053,7 +1101,12 @@ namespace TDOM.Unity.Combat
                         huboImpacto = true;
                         if (imp.Objeto.GetComponentInParent<BossController>() != null)
                             golpeoAlJefe = true;
-                        ReportarGolpeRpc(evento, imp.Objeto.NetworkObjectId, ReferenciaZona(imp));
+                        ReportarGolpeRpc(
+                            evento,
+                            imp.Objeto.NetworkObjectId,
+                            _golpeVfx,
+                            ReferenciaZona(imp)
+                        );
                     }
                 }
             }
@@ -1131,7 +1184,12 @@ namespace TDOM.Unity.Combat
                         continue;
 
                     huboNuevo = true;
-                    ReportarGolpeRpc(evento, imp.Objeto.NetworkObjectId, ReferenciaZona(imp));
+                    ReportarGolpeRpc(
+                        evento,
+                        imp.Objeto.NetworkObjectId,
+                        _golpeVfx,
+                        ReferenciaZona(imp)
+                    );
                 }
 
                 if (huboNuevo && _feedback != null)
@@ -1179,7 +1237,12 @@ namespace TDOM.Unity.Combat
                 )
                     continue;
                 huboImpacto = true;
-                ReportarGolpeRpc(evento, imp.Objeto.NetworkObjectId, ReferenciaZona(imp));
+                ReportarGolpeRpc(
+                    evento,
+                    imp.Objeto.NetworkObjectId,
+                    _golpeVfx,
+                    ReferenciaZona(imp)
+                );
             }
 
             if (huboImpacto && _feedback != null)
@@ -1293,6 +1356,7 @@ namespace TDOM.Unity.Combat
         private void ReportarGolpeRpc(
             AttackEvent evento,
             ulong objetivoId,
+            int golpe,
             NetworkBehaviourReference hitZoneRef = default
         )
         {
@@ -1309,7 +1373,8 @@ namespace TDOM.Unity.Combat
                 return;
             }
 
-            AplicarImpacto(evento, objetivoId, hitZoneRef, TipoImpactoOjo.Melee);
+            if (AplicarImpacto(evento, objetivoId, hitZoneRef, TipoImpactoOjo.Melee))
+                GolpeConfirmadoRpc(golpe);
         }
 
         [Rpc(SendTo.Server)]
@@ -1333,7 +1398,7 @@ namespace TDOM.Unity.Combat
             AplicarImpacto(evento, objetivoId, hitZoneRef, TipoImpactoOjo.Disparo);
         }
 
-        private void AplicarImpacto(
+        private bool AplicarImpacto(
             AttackEvent evento,
             ulong objetivoId,
             NetworkBehaviourReference hitZoneRef,
@@ -1347,10 +1412,10 @@ namespace TDOM.Unity.Combat
                 )
                 || obj == null
             )
-                return;
+                return false;
 
             if (obj.GetComponentInParent<PlayerRoot>() != null)
-                return;
+                return false;
 
             if (hitZoneRef.TryGet(out HitZone hitZone) && hitZone != null)
             {
@@ -1359,7 +1424,7 @@ namespace TDOM.Unity.Combat
                     Debug.LogWarning(
                         $"[SERVER] {tipo} rechazado: la zona {hitZone.name} no pertenece a {obj.name}"
                     );
-                    return;
+                    return false;
                 }
 
                 var ataquesArek = obj.GetComponent<AtaquesArek>();
@@ -1367,7 +1432,7 @@ namespace TDOM.Unity.Combat
 
                 bool atacanteEsAyla = _definition != null && _definition.DisplayName == "Ayla";
                 hitZone.RegistrarImpacto(evento.Damage, OwnerClientId, tipo, atacanteEsAyla);
-                return;
+                return true;
             }
 
             if (
@@ -1378,7 +1443,7 @@ namespace TDOM.Unity.Combat
             )
             {
                 pared.RecibirMeleeDeAyla(evento.Damage);
-                return;
+                return true;
             }
 
             obj.GetComponent<AtaquesArek>()?.RegistrarImpacto(OwnerClientId);
@@ -1386,6 +1451,7 @@ namespace TDOM.Unity.Combat
             Debug.Log(
                 $"[SERVER] {tipo} validado contra {objetivoId} ({obj.name}): {evento.Damage} de daño"
             );
+            return true;
         }
 
         private Vector3 DireccionDeDisparo() =>
