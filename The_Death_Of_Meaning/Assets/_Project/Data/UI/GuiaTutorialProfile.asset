@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2607cf538df6ab249b028058250f7e46, type: 3}
+  m_Name: GuiaTutorialProfile
+  m_EditorClassIdentifier: TDOM.Data::TDOM.Data.GuiaTutorialProfile
+  RadioVisible: 35
+  TiempoParaInsistir: 12
+  IconoGolpe: <sprite name="ps">
+  IconoDisparo: L2 + R2
+  IconoGancho: L2 + R1
+  AlturaIcono: 2.2
+  AdelantoIcono: 1
+  EscalaIcono: 1
+  EscalaInsistente: 1.6
+  FrecuenciaPulso: 2.5
+  AmplitudPulso: 0.12
+  Flecha: "\u25BC"
+  AlturaFlecha: 1
+  AmplitudRebote: 0.35
+  ColorAyla: {r: 1, g: 0.3, b: 0.3, a: 1}
+  ColorZendre: {r: 0.3, g: 0.65, b: 1, a: 1}
+  IntensidadBrillo: 6
+  RangoBrillo: 5
