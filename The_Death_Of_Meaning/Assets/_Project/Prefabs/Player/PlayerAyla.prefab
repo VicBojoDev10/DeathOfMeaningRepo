@@ -5697,6 +5697,11 @@ MonoBehaviour:
   _disparoCargado: {fileID: 0}
   _cargaLoop: {fileID: 11400000, guid: a745e939ba8540843b414cf9e66f8dc8, type: 2}
   _liberacionCargado: {fileID: 11400000, guid: c2eb72363b1cf0c4c90de713fdbdef90, type: 2}
+  _vocesAtaque:
+  - {fileID: 11400000, guid: 0cdd83b08c29497096d9195d2f160da2, type: 2}
+  - {fileID: 11400000, guid: 1650b5e40f884498bf6c3ef32a7bc9d5, type: 2}
+  _vozDanio: {fileID: 11400000, guid: 10a0c1ab3f1a45ba9e61deca5af213d3, type: 2}
+  _vozMuerte: {fileID: 11400000, guid: 09b217dc02d74ae4b039aab4179ae047, type: 2}
 --- !u!114 &5930865018262658876
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5719,6 +5724,15 @@ MonoBehaviour:
   _embestidaArranque: {fileID: 0}
   _embestidaAvance: {fileID: 0}
   _embestidaFinal: {fileID: 0}
+  _caminar:
+  - {fileID: 11400000, guid: c1536defbd1c4f74b844335636dd424f, type: 2}
+  - {fileID: 11400000, guid: a765140d978448b6b5a70579fcb075cf, type: 2}
+  _correr:
+  - {fileID: 11400000, guid: c4f9614f82fc409fb6ab17b25fe824e4, type: 2}
+  - {fileID: 11400000, guid: 7777c57c3028484385c6a51c93b7fca4, type: 2}
+  _pararCaminar: {fileID: 11400000, guid: 3054361d64d3405faa2ee2a0f0b8a7e1, type: 2}
+  _pararCorrer: {fileID: 11400000, guid: a283118a71c741248920a6a9c7ec8d6b, type: 2}
+  _downeo: {fileID: 0}
 --- !u!114 &6787263087305462476
 MonoBehaviour:
   m_ObjectHideFlags: 0

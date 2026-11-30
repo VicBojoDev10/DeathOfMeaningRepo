@@ -36,7 +36,28 @@ namespace TDOM.Unity.Audio
         [SerializeField]
         private SfxBanco _embestidaFinal;
 
+        [Header("Pasos")]
+        [SerializeField]
+        private SfxBanco[] _caminar = new SfxBanco[0];
+
+        [SerializeField]
+        private SfxBanco[] _correr = new SfxBanco[0];
+
+        [SerializeField]
+        private SfxBanco _pararCaminar;
+
+        [SerializeField]
+        private SfxBanco _pararCorrer;
+
+        [SerializeField]
+        private SfxBanco _downeo;
+
         private readonly DetectorFinEmbestida _finEmbestida = new DetectorFinEmbestida();
+        private SfxBanco _pasosActuales;
+        private SfxBanco _ultimoCaminar;
+        private SfxBanco _ultimoCorrer;
+        private bool _moviaAntes;
+        private bool _corriaAntes;
 
         private void Awake()
         {
@@ -54,6 +75,50 @@ namespace TDOM.Unity.Audio
         public void Aterrizaje() => ReproducirSiExiste(_aterrizaje);
 
         public void DobleSalto() => ReproducirSiExiste(_dobleSalto);
+
+        public void ActualizarPasos(
+            bool enSuelo,
+            bool corriendo,
+            float velocidadHorizontal,
+            bool reproducirParada = true
+        )
+        {
+            bool seMueve = enSuelo && velocidadHorizontal > 0.5f;
+            if (!seMueve)
+            {
+                DetenerPasos();
+                if (_moviaAntes && enSuelo && reproducirParada)
+                    ReproducirSiExiste(_corriaAntes ? _pararCorrer : _pararCaminar);
+
+                _moviaAntes = false;
+                return;
+            }
+
+            SfxBanco[] bancos = corriendo ? _correr : _caminar;
+            if (_moviaAntes && _corriaAntes == corriendo && _pasosActuales != null)
+                return;
+
+            DetenerPasos();
+            _pasosActuales = Elegir(bancos, corriendo ? _ultimoCorrer : _ultimoCaminar);
+            if (_pasosActuales != null)
+            {
+                ReproducirSiExiste(_pasosActuales);
+                if (corriendo)
+                    _ultimoCorrer = _pasosActuales;
+                else
+                    _ultimoCaminar = _pasosActuales;
+            }
+
+            _moviaAntes = true;
+            _corriaAntes = corriendo;
+        }
+
+        public void Downeo()
+        {
+            DetenerPasos();
+            _moviaAntes = false;
+            ReproducirSiExiste(_downeo);
+        }
 
         public void EmbestidaInicio()
         {
@@ -76,6 +141,34 @@ namespace TDOM.Unity.Audio
         {
             if (_red != null && banco != null)
                 _red.ReproducirEnEmisor(banco);
+        }
+
+        private void DetenerPasos()
+        {
+            if (_red != null && _pasosActuales != null)
+                _red.Detener(_pasosActuales);
+            _pasosActuales = null;
+        }
+
+        private static SfxBanco Elegir(SfxBanco[] bancos, SfxBanco anterior)
+        {
+            if (bancos == null || bancos.Length == 0)
+                return null;
+
+            int inicio = Random.Range(0, bancos.Length);
+            SfxBanco alternativa = null;
+            for (int i = 0; i < bancos.Length; i++)
+            {
+                SfxBanco banco = bancos[(inicio + i) % bancos.Length];
+                if (banco != null)
+                {
+                    if (banco != anterior)
+                        return banco;
+                    alternativa = banco;
+                }
+            }
+
+            return alternativa;
         }
     }
 }
