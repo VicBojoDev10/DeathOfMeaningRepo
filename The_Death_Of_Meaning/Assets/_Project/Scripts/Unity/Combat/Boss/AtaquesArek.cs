@@ -137,6 +137,8 @@ namespace TDOM.Unity
         /// </summary>
         public bool MovimientoPermitido => _bloqueo.PuedeMoverse;
 
+        public bool AtaqueEnCurso => _bloqueo.EnAtaque;
+
         public override void OnNetworkSpawn()
         {
             if (!IsServer)

@@ -118,7 +118,7 @@ namespace TDOM.Unity.Combat
 
         [Header("Patrón de ataques")]
         [SerializeField]
-        private float _cooldownEntreAtaques = 3f;
+        private float _cooldownEntreAtaques = 6.5f;
 
         [SerializeField]
         private float _duracionTelegraph = 1.25f;
@@ -426,7 +426,8 @@ namespace TDOM.Unity.Combat
             if (Pausado)
                 return;
 
-            var evento = _scheduler.Tick(Time.deltaTime, out var ataque);
+            bool ataqueEnCurso = _ataques != null && _ataques.AtaqueEnCurso;
+            var evento = _scheduler.Tick(Time.deltaTime, ataqueEnCurso, out var ataque);
             ServerMovementTick?.Invoke(
                 Time.deltaTime,
                 Fase.Value,
