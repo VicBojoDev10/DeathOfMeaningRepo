@@ -369,7 +369,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2669001064991240415}
-  - component: {fileID: 71668371551703950}
   m_Layer: 0
   m_Name: Viewmodel
   m_TagString: Untagged
@@ -393,17 +392,3 @@ Transform:
   - {fileID: 5061310561372347853}
   m_Father: {fileID: 9119041166865434399}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &71668371551703950
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5291450110036531140}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6680a93d235657441adf952c17c42af0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: TDOM.Unity::TDOM.Unity.Camera.ViewmodelRig
-  _estadoPendiente: "PENDIENTE DE IMPLEMENTACI\xD3N:\nAnimator de brazos en primera
-    persona y sway.\nNo forma parte del entregable de 3 semanas."

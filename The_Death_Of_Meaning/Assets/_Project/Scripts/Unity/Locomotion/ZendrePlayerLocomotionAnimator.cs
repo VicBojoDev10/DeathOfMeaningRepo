@@ -280,8 +280,8 @@ namespace TDOM.Unity
                 return;
             }
 
-            // Keep movement locked until Damage is actually observed. A delayed or
-            // interrupted transition must never silently unlock through a timeout.
+            // Otro CrossFade del mismo cuadro (cancelar el ataque por el golpe) pisa al de Damage.
+            _animator.CrossFade(DamageStateHash, DamageTransitionDuration, 0, 0f);
         }
 
         private void LiberarBloqueoDanio()

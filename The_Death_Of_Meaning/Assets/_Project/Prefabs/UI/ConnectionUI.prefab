@@ -2084,6 +2084,7 @@ MonoBehaviour:
   startClientButton: {fileID: 2066966082656067501}
   startMatchButton: {fileID: 7645130658522929323}
   joinTest: {fileID: 8001618646151231359}
+  _ipManualInput: {fileID: 5353524163985500526}
   backButton: {fileID: 8535730411208629042}
   createHolder: {fileID: 4854143083426731330}
   joinHolder: {fileID: 2112423705001417821}
@@ -3777,7 +3778,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &5276169850770063895
 RectTransform:
   m_ObjectHideFlags: 0

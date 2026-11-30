@@ -550,7 +550,11 @@ namespace TDOM.Unity
             base.OnNetworkDespawn();
         }
 
-        private void OnDestroy() => LimpiarVisuales();
+        public override void OnDestroy()
+        {
+            LimpiarVisuales();
+            base.OnDestroy();
+        }
 
         [Rpc(SendTo.ClientsAndHost)]
         private void ApagarRpc()
