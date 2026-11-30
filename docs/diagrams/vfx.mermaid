@@ -178,6 +178,7 @@ classDiagram
         -ActivarVfxCargaMelee(activa)
         -LanzarVfxArcoCargado(cargadoSinLigeros, espejo)
         -ProgramarVfxGolpe(ajuste, espejo, desplazamiento)
+        -AgregarVfxPendiente(ajuste, espejo, desplazamiento)
         -LanzarVfxConfirmados(golpe)
         -GolpeConfirmadoRpc(golpe) Owner
     }
@@ -366,3 +367,4 @@ classDiagram
     }
 
     PlayerCombat ..> VfxPendientesDeImpacto : vfx del golpe esperan a que el servidor confirme el impacto
+    PlayerCombat ..> VfxBase : EfectoAlImpactar del combo solo se lanza con el golpe confirmado
