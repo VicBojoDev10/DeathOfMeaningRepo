@@ -52,7 +52,9 @@ namespace TDOM.Unity.Level
             _icono.text = _accion switch
             {
                 AccionTutorial.Disparo => _perfil.IconoDisparo,
-                AccionTutorial.Gancho => _perfil.IconoGancho,
+                AccionTutorial.Gancho => _personaje == CharacterIds.Zendre
+                    ? _perfil.IconoGanchoZendre
+                    : _perfil.IconoGancho,
                 _ => _perfil.IconoGolpe,
             };
             _flecha.text = _perfil.Flecha;
