@@ -17,7 +17,9 @@ namespace TDOM.Data
 
         public string IconoDisparo = "L2 + R2";
 
-        public string IconoGancho = "L2 + R1";
+        public string IconoGancho = "L2 + R2";
+
+        public string IconoGanchoZendre = "L2 + R1";
 
         [Min(0f)]
         public float AlturaIcono = 2.2f;
