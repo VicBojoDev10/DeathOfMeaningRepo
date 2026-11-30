@@ -12,6 +12,9 @@ namespace TDOM.Unity
 {
     public class AtaquesArek : NetworkBehaviour
     {
+        [SerializeField]
+        private bool _mostrarPanelDebugEnEditor;
+
         [Header("Prefabs de Ataques")]
         [SerializeField]
         private GameObject _prefabAtaqueMano;
@@ -715,7 +718,13 @@ namespace TDOM.Unity
         private void OnGUI()
         {
             // Solo visible para el host (servidor con cliente local) y cuando está spawneado
-            if (!Application.isEditor || !IsServer || !IsHost || !IsSpawned)
+            if (
+                !_mostrarPanelDebugEnEditor
+                || !Application.isEditor
+                || !IsServer
+                || !IsHost
+                || !IsSpawned
+            )
                 return;
 
             // Los botones de debug lanzan el ataque sin revisar su rango (ver EjecutarDebug).

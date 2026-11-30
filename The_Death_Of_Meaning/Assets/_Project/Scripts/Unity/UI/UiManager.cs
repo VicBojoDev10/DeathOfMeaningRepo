@@ -163,6 +163,21 @@ namespace TDOM.Unity.UI
             }
         }
 
+        public void RegistrarVentana(UIWindow ventana)
+        {
+            if (ventana != null && !windows.Contains(ventana))
+                windows.Add(ventana);
+        }
+
+        public UIWindow ObtenerVentana(string windowId)
+        {
+            FoundUIScene();
+            foreach (UIWindow window in windows)
+                if (window != null && window.WindowId == windowId)
+                    return window;
+            return null;
+        }
+
         public void ShowWindow(string windowId)
         {
             FoundUIScene();
