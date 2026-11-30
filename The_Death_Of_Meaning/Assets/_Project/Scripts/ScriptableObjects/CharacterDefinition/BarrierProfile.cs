@@ -100,5 +100,68 @@ namespace TDOM.Data
 
         [Min(0f)]
         public float VisualCurveDepth = 0.28f;
+
+        [Header("Animación de barrera")]
+        [Min(0f)]
+        public float DuracionDespliegue = 0.25f;
+
+        [Min(0f)]
+        public float DuracionGuardado = 0.2f;
+
+        [Min(0f)]
+        public float DuracionRuptura = 0.75f;
+
+        [Min(0f)]
+        public float BrilloBordeDespliegue = 2.5f;
+
+        [Header("Onda en el piso al activar")]
+        [Min(0f)]
+        public float RadioOndaPiso = 3.2f;
+
+        [Min(0.01f)]
+        public float DuracionOndaPiso = 0.45f;
+
+        [Min(0f)]
+        public float ImpulsoCamaraActivacion = 0.3f;
+
+        [Header("Onda en el punto del impacto")]
+        [Min(0.01f)]
+        public float DuracionOndaImpacto = 0.5f;
+
+        [Min(0f)]
+        public float RadioOndaImpacto = 1.6f;
+
+        [Min(0.01f)]
+        public float AnchoOndaImpacto = 0.35f;
+
+        [Header("Color según la energía")]
+        public Color ColorEnergiaMedia = new Color(1f, 0.68f, 0.18f, 0.5f);
+        public Color ColorEnergiaBaja = new Color(1f, 0.2f, 0.15f, 0.55f);
+
+        [Range(0f, 1f)]
+        public float UmbralEnergiaMedia = 0.6f;
+
+        [Range(0f, 1f)]
+        public float UmbralEnergiaBaja = 0.3f;
+
+        [Header("Desgaste")]
+        [Range(0f, 1f)]
+        public float UmbralParpadeo = 0.25f;
+
+        [Min(0f)]
+        public float VelocidadParpadeo = 9f;
+
+        [Min(0f)]
+        public float ConsumoEnergiaPorSegundo = 0f;
+
+        [ColorUsage(false, true)]
+        public Color ColorGrietas = new Color(1.6f, 1.9f, 2.2f);
+
+        [Header("Ruptura en fragmentos")]
+        [Min(1)]
+        public int Fragmentos = 18;
+
+        [Min(0f)]
+        public float VelocidadFragmentos = 4.5f;
     }
 }
