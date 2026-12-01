@@ -123,6 +123,7 @@ namespace TDOM.Unity.Combat
         private Vector3 _escalaBaseEspejo = Vector3.one;
 
         private bool _tieneParametroShoot;
+        private bool _tieneParametroApuntado;
         private SecuenciaGiros _secuencia;
         private readonly List<EventoGiros> _eventosGiros = new List<EventoGiros>();
         private bool _secuenciaActiva;
@@ -143,6 +144,8 @@ namespace TDOM.Unity.Combat
 
         /// <summary>La secuencia de giros termino sola (no se dispara al cancelarla).</summary>
         public event Action SecuenciaGirosTerminada;
+
+        public event Action<int> GolpeLigeroIniciado;
 
         /// <summary>Animacion que sale de un cargado precedido de estos golpes basicos.</summary>
         public SalidaCargada SalidaCargadaPara(int ligerosPrevios)
@@ -187,7 +190,10 @@ namespace TDOM.Unity.Combat
                 _escalaBaseEspejo = _raizEspejo.localScale;
             _secuencia = new SecuenciaGiros(_giros);
             _tieneParametroShoot = TieneParametro(ShootHash);
+            _tieneParametroApuntado = TieneParametro(IsAimingHash);
         }
+
+        private bool Apuntando => _tieneParametroApuntado && _animator.GetBool(IsAimingHash);
 
         // Ayla no tiene el parametro Shoot: preguntarlo cada frame llena la consola de avisos.
         private bool TieneParametro(int hash)
@@ -298,6 +304,9 @@ namespace TDOM.Unity.Combat
             _pendingEspejoBasico = false;
             _pendingRetardo = 0f;
 
+            if (!charged)
+                GolpeLigeroIniciado?.Invoke(comboIndex);
+
             _espejoDeseado = _pendingEspejo;
             DetenerGiros();
 
@@ -401,9 +410,7 @@ namespace TDOM.Unity.Combat
 
         private void SalirDeAtaque(float mezcla)
         {
-            int destino = _animator.GetBool(IsAimingHash)
-                ? AimFullPathHash
-                : LocomotionFullPathHash;
+            int destino = Apuntando ? AimFullPathHash : LocomotionFullPathHash;
             if (_animator.HasState(0, destino))
                 _animator.CrossFadeInFixedTime(destino, mezcla, 0);
         }
@@ -681,7 +688,7 @@ namespace TDOM.Unity.Combat
 
             int destino = haciaSalto
                 ? JumpFullPathHash
-                : (_animator.GetBool(IsAimingHash) ? AimFullPathHash : LocomotionFullPathHash);
+                : (Apuntando ? AimFullPathHash : LocomotionFullPathHash);
             if (_animator.HasState(0, destino))
                 _animator.CrossFadeInFixedTime(destino, 0.08f, 0);
             else if (haciaSalto && _animator.HasState(0, LocomotionFullPathHash))

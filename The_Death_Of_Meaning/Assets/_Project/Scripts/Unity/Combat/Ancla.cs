@@ -15,6 +15,12 @@ namespace TDOM.Unity.Combat
         [SerializeField]
         private LineRenderer _lineRenderer;
 
+        [SerializeField, Min(0f)]
+        [Tooltip(
+            "Radio con el que un cliente busca la plataforma anclada; cubre el retraso de interpolación del ancla en red."
+        )]
+        private float _radioBusquedaPlataformaRemota = 3f;
+
         private NetworkVariable<ulong> _duenoId = new NetworkVariable<ulong>();
         private NetworkVariable<bool> _ancladaAPlataforma = new NetworkVariable<bool>();
 
@@ -30,15 +36,16 @@ namespace TDOM.Unity.Combat
         private float _radio = 0.2f;
         private OjosArek _ojosAnclados;
         private HitZone _ojoAnclado;
-        private PlataformaCircular _plataformaAnclada;
+        private PlataformaMovil _plataformaAnclada;
         private Vector3 _puntoLocalPlataforma;
 
-        public PlataformaCircular PlataformaAnclada => _plataformaAnclada;
+        public PlataformaMovil PlataformaAnclada => _plataformaAnclada;
 
         private readonly RaycastHit[] _hitsBuffer = new RaycastHit[MaximoContactos];
         private readonly ContactoAncla[] _contactos = new ContactoAncla[MaximoContactos];
         private readonly OjosArek[] _ojosPorContacto = new OjosArek[MaximoContactos];
         private readonly HitZone[] _zonasPorContacto = new HitZone[MaximoContactos];
+        private readonly Collider[] _collidersPlataforma = new Collider[MaximoContactos];
 
         public override void OnNetworkSpawn()
         {
@@ -154,6 +161,22 @@ namespace TDOM.Unity.Combat
         private void Anclar(DecisionAncla decision)
         {
             int indice = decision.Indice;
+            if (_contactos[indice].Tipo == TipoContactoAncla.Minion)
+            {
+                Collider objetivo = _hitsBuffer[indice].collider;
+                var launcher = ResolverLauncherDueno();
+                if (launcher != null && objetivo != null)
+                {
+                    var normal = objetivo.GetComponentInParent<MinionController>();
+                    var sniper = objetivo.GetComponentInParent<SniperMinionController>();
+                    if (normal != null)
+                        launcher.IntentarCapturarMinion(normal);
+                    else if (sniper != null)
+                        launcher.IntentarCapturarMinion(sniper);
+                }
+                Retraer();
+                return;
+            }
             if (decision.MoverAlPunto)
                 transform.position = _hitsBuffer[indice].point;
 
@@ -167,9 +190,22 @@ namespace TDOM.Unity.Combat
             _tiempoPegada = 0f;
         }
 
+        private AnchorLauncher ResolverLauncherDueno()
+        {
+            if (
+                NetworkManager.Singleton?.SpawnManager == null
+                || !NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(
+                    _duenoId.Value,
+                    out var dueno
+                )
+            )
+                return null;
+            return dueno.GetComponentInChildren<AnchorLauncher>();
+        }
+
         private void FijarPlataforma(Collider collider)
         {
-            _plataformaAnclada = collider.GetComponentInParent<PlataformaCircular>();
+            _plataformaAnclada = collider.GetComponentInParent<PlataformaMovil>();
             _ancladaAPlataforma.Value = _plataformaAnclada != null;
             if (_plataformaAnclada != null)
                 _puntoLocalPlataforma = _plataformaAnclada.transform.InverseTransformPoint(
@@ -179,15 +215,30 @@ namespace TDOM.Unity.Combat
 
         private void ResolverPlataformaLocal()
         {
-            var colliders = Physics.OverlapSphere(transform.position, _radio + 0.15f);
-            for (int i = 0; i < colliders.Length; i++)
+            Vector3 origen = transform.position;
+            int total = Physics.OverlapSphereNonAlloc(
+                origen,
+                Mathf.Max(_radio, _radioBusquedaPlataformaRemota),
+                _collidersPlataforma,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            );
+
+            float menorDistancia = float.MaxValue;
+            for (int i = 0; i < total; i++)
             {
-                var plataforma = colliders[i].GetComponentInParent<PlataformaCircular>();
+                var plataforma = _collidersPlataforma[i].GetComponentInParent<PlataformaMovil>();
                 if (plataforma == null)
                     continue;
 
+                float distancia = (
+                    _collidersPlataforma[i].ClosestPoint(origen) - origen
+                ).sqrMagnitude;
+                if (distancia >= menorDistancia)
+                    continue;
+
+                menorDistancia = distancia;
                 _plataformaAnclada = plataforma;
-                return;
             }
         }
 
@@ -217,6 +268,14 @@ namespace TDOM.Unity.Combat
 
             if (collider.GetComponentInParent<PlayerRoot>() != null)
                 return TipoContactoAncla.Ignorar;
+
+            // Los minions son objetivos capturables; jefes y superficies conservan
+            // la clasificación y el comportamiento que ya tenían.
+            if (
+                collider.GetComponentInParent<MinionController>() != null
+                || collider.GetComponentInParent<SniperMinionController>() != null
+            )
+                return TipoContactoAncla.Minion;
 
             if (collider.GetComponentInParent<BossController>() == null)
                 return TipoContactoAncla.Superficie;

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using TDOM.Contracts;
 using TDOM.Data;
 using TDOM.Gameplay.Core;
 using TDOM.Unity.Camera;
 using TDOM.Unity.Combat;
 using TDOM.Unity.Player;
+using TDOM.Unity.Vfx;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -18,6 +20,10 @@ namespace TDOM.Unity
     /// </summary>
     public class AtaqueTentaculo : AtaqueArekBase
     {
+        private const float FactorMitadTentaculo = 0.5f;
+        private const float InclinacionLevantado = -90f;
+        private const float InclinacionAcostado = 0f;
+
         [Header("Visuales")]
         [SerializeField]
         private Transform _tentaculoVisual;
@@ -31,6 +37,17 @@ namespace TDOM.Unity
 
         [SerializeField]
         private AvisoParpadeo _avisoParpadeo;
+
+        [Header("Sonido")]
+        [SerializeField]
+        private SfxBanco _sfxAviso;
+
+        [SerializeField]
+        private SfxBanco _sfxAzote;
+
+        [Header("Vfx")]
+        [SerializeField]
+        private VfxBase _vfxTentaculo;
 
         private enum FaseTentaculo
         {
@@ -115,6 +132,7 @@ namespace TDOM.Unity
             _golpeados.Clear();
 
             AvisoRpc(origen, direccion);
+            ReproducirSfxEn(_sfxAviso, ZonaDelGolpe());
         }
 
         public override void OnNetworkDespawn()
@@ -201,7 +219,7 @@ namespace TDOM.Unity
                 || (PauseManager.ResultadoGlobal != ResultadoPartida.EnCurso)
             )
                 return;
-            float dt = Time.deltaTime;
+            float dt = DeltaAtaque;
 
             if (!IsServer || !IsSpawned || _perfil == null)
                 return;
@@ -212,7 +230,11 @@ namespace TDOM.Unity
             {
                 case FaseTentaculo.Aviso:
                     if (_tiempoEnFase >= _perfil.aviso)
+                    {
                         CambiarFase(FaseTentaculo.Azote);
+                        ReproducirSfxEn(_sfxAzote, ZonaDelGolpe());
+                        LanzarVfxAzote();
+                    }
                     break;
 
                 case FaseTentaculo.Azote:
@@ -236,6 +258,27 @@ namespace TDOM.Unity
                     break;
             }
         }
+
+        private void LanzarVfxAzote()
+        {
+            var vfx = VfxJefe;
+            if (vfx == null || _vfxTentaculo == null)
+                return;
+
+            Vector3 centroLocal = new Vector3(
+                0f,
+                _perfil.alto * FactorMitadTentaculo,
+                _perfil.largo * FactorMitadTentaculo
+            );
+            Vector3 centroLevantado =
+                transform.position + RotacionConInclinacion(InclinacionLevantado) * centroLocal;
+            Vector3 centroAcostado =
+                transform.position + RotacionConInclinacion(InclinacionAcostado) * centroLocal;
+            vfx.LanzarEntre(_vfxTentaculo, centroLevantado, centroAcostado);
+        }
+
+        private Vector3 ZonaDelGolpe() =>
+            transform.position + _rotacionBase * Vector3.forward * (_perfil.largo * 0.5f);
 
         private void CambiarFase(FaseTentaculo nueva)
         {
@@ -275,7 +318,16 @@ namespace TDOM.Unity
                     continue;
 
                 Debug.Log($"[AREK][Tentaculo] golpeó a cliente {id}");
-                damageable.RecibirDanio(_perfil.Dano, _perfil.EsInstaKill);
+                var jugador = colisionador.GetComponentInParent<PlayerRoot>();
+                if (jugador != null)
+                    jugador.RecibirDanioDelJefe(
+                        _perfil.Dano,
+                        transform.position,
+                        _perfil.EsInstaKill,
+                        TipoImpactoBarreraJefe.Tentaculo
+                    );
+                else
+                    damageable.RecibirDanio(_perfil.Dano, _perfil.EsInstaKill);
                 if (netObj != null)
                     JugadorGolpeadoRpc(RpcTarget.Single(id, RpcTargetUse.Temp));
             }
@@ -292,7 +344,7 @@ namespace TDOM.Unity
             if (_avisoParpadeo != null && _perfil != null)
                 _avisoParpadeo.Iniciar(
                     Lanzador.PerfilAviso,
-                    _perfil.aviso,
+                    AvisoEscalado(_perfil.aviso),
                     new[] { _franja.GetComponent<Renderer>() },
                     AvisoParpadeo.Forma.FranjaV
                 );
@@ -325,11 +377,10 @@ namespace TDOM.Unity
                 );
         }
 
-        // Mismo feedback que la Mano: impacto de cámara, flash de debug y flash rojo de pantalla.
+        // Mismo feedback que la Mano: impacto de cámara y flash de debug.
         [Rpc(SendTo.SpecifiedInParams)]
         private void JugadorGolpeadoRpc(RpcParams rpcParams = default)
         {
-            MostrarFlashRojo();
             NotificarGolpeAlJugadorLocal();
         }
 

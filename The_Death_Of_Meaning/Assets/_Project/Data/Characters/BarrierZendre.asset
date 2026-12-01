@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a36d071dd474e8d9299bccfa941e807, type: 3}
+  m_Name: BarrierZendre
+  m_EditorClassIdentifier: TDOM.Data::TDOM.Data.BarrierProfile
+  BossDamageReduction: 0.65
+  HandDamageWhileShielding: 0
+  TentacleDamageWhileShielding: 0
+  BeamDamageWhileShielding: 5
+  MortarDamageWhileShielding: 9999
+  HandStaminaCostPercent: 30
+  TentacleStaminaCostPercent: 15
+  MinionStaminaCostPercent: 0.15
+  MinionStandOffDistance: 0.7
+  BossEnergyPerDamageIntercepted: 0.2
+  FrontArcDegrees: 140
+  MoveSpeedMultiplier: 0.5
+  AllyProtectionDepth: 3.5
+  AllyProtectionHalfWidth: 1.5
+  CameraDistanceOffset: 0.85
+  VisualMaterial: {fileID: 2100000, guid: b33a5334d9927c44fbf48824208893c2, type: 2}
+  VisualColor: {r: 0.32, g: 0.82, b: 1, a: 0.48}
+  VisualIntensity: 1.2
+  VisualPulseAmplitude: 0.18
+  VisualPulseSpeed: 2.2
+  VisualRadius: 4.7
+  VisualHeight: 3.38
+  VisualBaseHeight: 0.2
+  VisualForwardOffset: 0.59
+  VisualCurveDepth: 1.09
+  DuracionDespliegue: 0.25
+  DuracionGuardado: 0.2
+  DuracionRuptura: 0.75
+  BrilloBordeDespliegue: 2.5
+  RadioOndaPiso: 3.2
+  DuracionOndaPiso: 0.45
+  ImpulsoCamaraActivacion: 0.3
+  DuracionOndaImpacto: 0.5
+  RadioOndaImpacto: 1.6
+  AnchoOndaImpacto: 0.35
+  ColorEnergiaMedia: {r: 1, g: 0.68, b: 0.18, a: 0.5}
+  ColorEnergiaBaja: {r: 1, g: 0.2, b: 0.15, a: 0.55}
+  UmbralEnergiaMedia: 0.6
+  UmbralEnergiaBaja: 0.3
+  UmbralParpadeo: 0.25
+  VelocidadParpadeo: 9
+  ConsumoEnergiaPorSegundo: 0
+  ColorGrietas: {r: 0.8, g: 1.6, b: 2.8, a: 1}
+  Fragmentos: 36
+  VelocidadFragmentos: 4.5

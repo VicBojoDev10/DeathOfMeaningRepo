@@ -129,6 +129,51 @@ namespace TDOM.Tests.EditMode
         }
 
         [Test]
+        public void cooldown_no_avanza_mientras_hay_un_ataque_en_curso()
+        {
+            var scheduler = new BossAttackScheduler(CrearMaquina(), Cooldown, Telegraph);
+
+            for (int i = 0; i < 120; i++)
+                scheduler.Tick(Dt60, true, out _);
+
+            Assert.AreEqual(Cooldown, scheduler.TiempoRestante, 1e-3f);
+        }
+
+        [Test]
+        public void cooldown_completo_empieza_al_terminar_el_ataque()
+        {
+            var scheduler = new BossAttackScheduler(CrearMaquina(), Cooldown, Telegraph);
+            int ticksCooldown = (int)Math.Round(Cooldown / Dt60);
+            var evento = EventoAtaque.Ninguno;
+            int ticksHastaTelegraph = 0;
+
+            for (int i = 0; i < 90; i++)
+                scheduler.Tick(Dt60, true, out _);
+            while (evento == EventoAtaque.Ninguno && ticksHastaTelegraph <= ticksCooldown)
+            {
+                evento = scheduler.Tick(Dt60, false, out _);
+                ticksHastaTelegraph++;
+            }
+
+            Assert.AreEqual(EventoAtaque.Telegraph, evento);
+            Assert.AreEqual(ticksCooldown, ticksHastaTelegraph, 1);
+        }
+
+        [Test]
+        public void cooldown_retenido_es_determinista_con_dt_fijo()
+        {
+            var registrosA = CorrerConAtaqueIntermitente(
+                new BossAttackScheduler(CrearMaquina(), Cooldown, Telegraph)
+            );
+            var registrosB = CorrerConAtaqueIntermitente(
+                new BossAttackScheduler(CrearMaquina(), Cooldown, Telegraph)
+            );
+
+            Assert.IsNotEmpty(registrosA);
+            CollectionAssert.AreEqual(SoloEventos(registrosA), SoloEventos(registrosB));
+        }
+
+        [Test]
         public void Constructor_SinMaquina_Lanza()
         {
             Assert.Throws<ArgumentNullException>(() => new BossAttackScheduler(null));
@@ -160,6 +205,31 @@ namespace TDOM.Tests.EditMode
                             Evento = evento,
                             Ataque = ataque,
                             Tiempo = i * dt,
+                        }
+                    );
+            }
+
+            return registros;
+        }
+
+        private static List<Registro> CorrerConAtaqueIntermitente(BossAttackScheduler scheduler)
+        {
+            const int TicksTotales = 1800;
+            const int PeriodoAtaque = 240;
+            const int DuracionAtaque = 90;
+            var registros = new List<Registro>();
+
+            for (int i = 1; i <= TicksTotales; i++)
+            {
+                bool ataqueEnCurso = i % PeriodoAtaque < DuracionAtaque;
+                var evento = scheduler.Tick(Dt60, ataqueEnCurso, out var ataque);
+                if (evento != EventoAtaque.Ninguno)
+                    registros.Add(
+                        new Registro
+                        {
+                            Evento = evento,
+                            Ataque = ataque,
+                            Tiempo = i * Dt60,
                         }
                     );
             }

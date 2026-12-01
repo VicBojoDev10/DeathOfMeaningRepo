@@ -70,7 +70,7 @@ namespace TDOM.Unity
 
                 bool gameplayAbierto =
                     UiManager.Instance != null
-                    && UiManager.Instance.GetWindow(WindowsIds.GamePlayUI)?.IsOpen == true;
+                    && UiManager.Instance.GetGameplayWindow()?.IsOpen == true;
                 if (PausadoGlobal || gameplayAbierto)
                     SolicitarPausa(!PausadoGlobal);
 
@@ -91,6 +91,7 @@ namespace TDOM.Unity
 
         public override void OnNetworkDespawn()
         {
+            PausaMinionsActivos.EstablecerPausaMenu(NetworkManager, false);
             Pausado.OnValueChanged -= AlCambiarPausa;
             Resultado.OnValueChanged -= AlCambiarResultado;
             if (IsServer && NetworkManager != null)
@@ -103,6 +104,7 @@ namespace TDOM.Unity
             if (Instance == this)
                 Instance = null;
             PausadoGlobal = false;
+            Time.timeScale = 1f;
             ResultadoGlobal = ResultadoPartida.EnCurso;
         }
 
@@ -126,6 +128,8 @@ namespace TDOM.Unity
         private void AlCambiarPausa(bool anterior, bool actual)
         {
             PausadoGlobal = actual;
+            Time.timeScale = actual ? 0f : 1f;
+            PausaMinionsActivos.EstablecerPausaMenu(NetworkManager, actual);
             var ui = UiManager.Instance;
             if (ui == null)
                 return;
@@ -143,7 +147,7 @@ namespace TDOM.Unity
                 ui.CloseWindow(WindowsIds.PausaUI);
                 ui.CloseWindow(WindowsIds.RetryPopUpUI);
                 ui.CloseWindow(WindowsIds.ExitPopUpUI);
-                ui.ActivarInteraccionSolo(WindowsIds.GamePlayUI);
+                ui.ActivarInteraccionSolo(ui.GameplayWindowId);
             }
         }
 
@@ -318,7 +322,11 @@ namespace TDOM.Unity
                     if (salirDesdePantallaFinal)
                         SalirAlMenu();
                     else
-                        ReiniciarConCargaClientRpc(true, ventanaFinal);
+                        ReiniciarConCargaClientRpc(
+                            true,
+                            ventanaFinal,
+                            ReanudaEnCombate(true, ventanaFinal)
+                        );
                 }
                 else if (_salir)
                 {
@@ -462,11 +470,27 @@ namespace TDOM.Unity
 
         private void RecargarNivel()
         {
-            ReiniciarConCargaClientRpc(false, string.Empty);
+            ReiniciarConCargaClientRpc(false, string.Empty, ReanudaEnCombate(false, string.Empty));
+        }
+
+        private static bool ReanudaEnCombate(bool desdePantallaFinal, string ventanaFinal) =>
+            ArenaEncounterNetwork.Instance != null
+            && ArenaEncounterNetwork.Instance.ReanudaEnCombate(desdePantallaFinal, ventanaFinal);
+
+        private static void ReproducirMusicaTrasReinicio(bool enCombate)
+        {
+            if (enCombate)
+                GlobalGameManager.Instance?.ReproducirMusicaCombateInmediata();
+            else
+                GlobalGameManager.Instance?.ReproducirMusicaTutorial();
         }
 
         [Rpc(SendTo.ClientsAndHost)]
-        private void ReiniciarConCargaClientRpc(bool desdePantallaFinal, string ventanaFinal)
+        private void ReiniciarConCargaClientRpc(
+            bool desdePantallaFinal,
+            string ventanaFinal,
+            bool enCombate
+        )
         {
             var transicion = UiManager.Instance?.TransitionManager;
             if (transicion == null)
@@ -476,11 +500,13 @@ namespace TDOM.Unity
                     if (!desdePantallaFinal)
                         Pausado.Value = false;
 
-                    GameSessionManager.Instance?.ReiniciarPartidaDesdePausa();
+                    GameSessionManager.Instance?.ReiniciarPartidaDesdePausa(enCombate);
                 }
 
                 if (desdePantallaFinal)
                     MostrarGameplayDespuesDePantallaFinal(ventanaFinal);
+
+                ReproducirMusicaTrasReinicio(enCombate);
 
                 return;
             }
@@ -491,7 +517,7 @@ namespace TDOM.Unity
                     if (IsServer)
                     {
                         if (GameSessionManager.Instance != null)
-                            GameSessionManager.Instance.ReiniciarPartidaDesdePausa();
+                            GameSessionManager.Instance.ReiniciarPartidaDesdePausa(enCombate);
                         else
                             Debug.LogError(
                                 "No se encontró GameSessionManager para reiniciar la partida."
@@ -500,6 +526,8 @@ namespace TDOM.Unity
 
                     if (desdePantallaFinal)
                         MostrarGameplayDespuesDePantallaFinal(ventanaFinal);
+
+                    ReproducirMusicaTrasReinicio(enCombate);
                 },
                 () =>
                 {
@@ -518,7 +546,7 @@ namespace TDOM.Unity
                 ui?.CloseWindow(ventanaFinal);
             ui?.CloseWindow("victoriaui");
             ui?.CloseWindow(WindowsIds.DerrotaUI);
-            ui?.ShowWindow(WindowsIds.GamePlayUI);
+            ui?.ShowGameplayWindow();
         }
 
         private void SalirAlMenu()
@@ -530,35 +558,19 @@ namespace TDOM.Unity
         [Rpc(SendTo.ClientsAndHost)]
         private void SalirAlMenuClientRpc()
         {
-            var ui = UiManager.Instance;
-            ui?.CloseWindow(WindowsIds.PausaUI);
-            ui?.CloseWindow(WindowsIds.RetryPopUpUI);
-            ui?.CloseWindow(WindowsIds.ExitPopUpUI);
-            ui?.CloseWindow(WindowsIds.GamePlayUI);
-            ui?.CloseWindow("victoriaui");
-            ui?.CloseWindow(WindowsIds.DerrotaUI);
+            RegresoMenuPrincipal.CerrarVentanasDePartida();
+
+            var conexiones = ConnectionManager.Instance;
+            if (conexiones != null)
+            {
+                conexiones.CerrarSesionParaVolverAlMenu(RegresoMenuPrincipal.CargarMenu);
+                return;
+            }
 
             var red = NetworkManager;
             if (red != null && red.IsListening)
                 red.Shutdown();
-
-            if (ui != null)
-            {
-                ui.LoadScene(
-                    "MainMenu",
-                    onSceneLoaded: () =>
-                    {
-                        ui.CloseWindow(WindowsIds.ConnectionMenuUI);
-                        ui.CloseWindow(WindowsIds.ChSelectionUI);
-                        ui.ShowWindow(WindowsIds.MainMenuUI);
-                        (ui.GetWindow(WindowsIds.MainMenuUI) as MainMenuUI)?.FocusFirstElement();
-                    }
-                );
-            }
-            else
-            {
-                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
-            }
+            RegresoMenuPrincipal.CargarMenu();
         }
     }
 }

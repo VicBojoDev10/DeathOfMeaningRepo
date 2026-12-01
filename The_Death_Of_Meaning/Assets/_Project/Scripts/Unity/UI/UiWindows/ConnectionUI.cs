@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using TDOM.Gameplay;
 using TDOM.Gameplay.Core;
 using TDOM.Unity.UI;
 using TMPro;
@@ -22,12 +24,18 @@ namespace TDOM.Unity
         }
 
         public ConnectionManager ConnectionManager => ConnectionManager.Instance;
-        public TMP_InputField ipInputField;
+        public TMP_Dropdown partidasDropdown;
         public TextMeshProUGUI statusText;
         public Button startHostButton;
         public Button startClientButton;
         public Button startMatchButton;
         public Button joinTest;
+
+        [SerializeField]
+        private TMP_InputField _ipManualInput;
+
+        [SerializeField]
+        private Button backButton;
 
         [Header("Selección visual (opcional; se busca por nombre si queda vacío)")]
         public RectTransform createHolder;
@@ -39,11 +47,11 @@ namespace TDOM.Unity
         public float backgroundScale = 0.82f;
         public float focusDuration = 0.35f;
 
-        private float _lastKeyboardCloseTime = -1f;
         private int _segundosRestantesConexion = -1;
         private bool _connectionAttemptStarted;
         private bool _inicializado;
         private bool _navegandoAPersonaje;
+        private bool _bloquearRegresoDuranteCreacion;
         private CancelHostUI _cancelHostUI;
         private InputAction _cancelAction;
         private Coroutine _enfocandoCancelar;
@@ -63,10 +71,18 @@ namespace TDOM.Unity
 
         private void Awake()
         {
+            if (joinTest != null)
+            {
+                joinTest.gameObject.SetActive(false);
+                joinTest = null;
+            }
+            if (backButton == null)
+                backButton = BuscarBotonRegreso();
             if (createHolder == null)
                 createHolder = BuscarRectTransform("CrearPartidaUI");
             if (joinHolder == null)
                 joinHolder = BuscarRectTransform("UnirseAPartidaUI");
+            ConfigurarEntradaIpManual();
             if (disconnectedIndicator == null)
                 disconnectedIndicator = BuscarImagen("NotConnectedImage");
             if (connectedIndicator == null)
@@ -111,7 +127,80 @@ namespace TDOM.Unity
             return null;
         }
 
+        private void ConfigurarEntradaIpManual()
+        {
+            if (_ipManualInput == null)
+                _ipManualInput = GetComponentInChildren<TMP_InputField>(true);
+            if (_ipManualInput == null || partidasDropdown == null || joinHolder == null)
+                return;
+
+            var inputRect = _ipManualInput.GetComponent<RectTransform>();
+            var dropdownRect = partidasDropdown.GetComponent<RectTransform>();
+            if (inputRect != null && dropdownRect != null)
+            {
+                inputRect.SetParent(joinHolder, false);
+                inputRect.anchorMin = dropdownRect.anchorMin;
+                inputRect.anchorMax = dropdownRect.anchorMax;
+                inputRect.pivot = dropdownRect.pivot;
+                inputRect.anchoredPosition = dropdownRect.anchoredPosition;
+                inputRect.sizeDelta = dropdownRect.sizeDelta;
+                inputRect.localScale = Vector3.one;
+                inputRect.SetAsLastSibling();
+            }
+
+            _ipManualInput.characterLimit = 15;
+            _ipManualInput.lineType = TMP_InputField.LineType.SingleLine;
+            _ipManualInput.text = string.Empty;
+            if (_ipManualInput.placeholder is TMP_Text placeholder)
+                placeholder.text = "Escribe la IP del anfitrión";
+            _ipManualInput.gameObject.SetActive(false);
+        }
+
+        private Button BuscarBotonRegreso()
+        {
+            foreach (var boton in GetComponentsInChildren<Button>(true))
+            {
+                if (
+                    boton.name.IndexOf("Back", StringComparison.OrdinalIgnoreCase) >= 0
+                    || boton.name.IndexOf("Regresar", StringComparison.OrdinalIgnoreCase) >= 0
+                    || boton.name.IndexOf("Volver", StringComparison.OrdinalIgnoreCase) >= 0
+                    || boton.name.IndexOf("Atras", StringComparison.OrdinalIgnoreCase) >= 0
+                )
+                    return boton;
+            }
+
+            return null;
+        }
+
+        private void VolverAlMenuPrincipal()
+        {
+            var ui = UiManager.Instance;
+            if (ui == null)
+                return;
+
+            var conexiones = ConnectionManager.Instance;
+            if (conexiones == null)
+            {
+                ui.SwitchWindow(WindowId, WindowsIds.MainMenuUI);
+                return;
+            }
+
+            // No dejar un host/cliente vivo al salir de esta ventana: hacerlo permitía
+            // volver al menú y luego quedarse bloqueado al intentar crear otra sesión.
+            conexiones.CerrarSesionParaVolverAlMenu(() =>
+            {
+                if (ui != null)
+                    ui.SwitchWindow(WindowId, WindowsIds.MainMenuUI);
+            });
+        }
+
         public override void Initialize() => base.Initialize();
+
+        public override void Show()
+        {
+            base.Show();
+            IniciarBusquedaPartidas();
+        }
 
         void Start()
         {
@@ -131,24 +220,13 @@ namespace TDOM.Unity
 
             if (joinTest != null)
                 joinTest.onClick.AddListener(JoinTestUi);
+            if (backButton != null)
+                backButton.onClick.AddListener(VolverAlMenuPrincipal);
             startHostButton.onClick.AddListener(StartHostButton_OnClick);
             startClientButton.onClick.AddListener(StartClientButton_OnClick);
             startMatchButton.onClick.AddListener(StartMatchButton_OnClick);
 
-            if (ipInputField != null)
-            {
-                ipInputField.onSelect.AddListener(OnInputFieldSelect);
-                ipInputField.onSubmit.AddListener(OnInputFieldSubmit);
-            }
-
-            var kbWindow =
-                UiManager.Instance != null
-                    ? UiManager.Instance.GetWindow(WindowsIds.KeyboardUI) as KeyboardUI
-                    : null;
-            if (kbWindow != null)
-            {
-                kbWindow.OnKeyboardClosed += HandleKeyboardClosed;
-            }
+            IniciarBusquedaPartidas();
 
             HabilitarAccionCancelar();
 
@@ -189,6 +267,20 @@ namespace TDOM.Unity
                 ConnectionManager.OnUnirse("127.0.0.1");
         }
 
+        private void IniciarBusquedaPartidas()
+        {
+            var descubrimiento = ConnectionManager?.Descubrimiento;
+            if (descubrimiento == null)
+                return;
+
+            // La ventana puede haberse ocultado sin desactivar este componente. Volver a
+            // mostrarla siempre restaura la suscripción y el listener UDP.
+            descubrimiento.PartidasCambiaron -= MostrarPartidas;
+            descubrimiento.PartidasCambiaron += MostrarPartidas;
+            descubrimiento.IniciarBusqueda();
+            MostrarPartidas(descubrimiento.Partidas);
+        }
+
         private void OnDisable()
         {
             if (_animacionSeleccion != null)
@@ -211,23 +303,17 @@ namespace TDOM.Unity
 
             if (joinTest != null)
                 joinTest.onClick.RemoveListener(JoinTestUi);
+            if (backButton != null)
+                backButton.onClick.RemoveListener(VolverAlMenuPrincipal);
             startHostButton.onClick.RemoveListener(StartHostButton_OnClick);
             startClientButton.onClick.RemoveListener(StartClientButton_OnClick);
             startMatchButton.onClick.RemoveListener(StartMatchButton_OnClick);
 
-            if (ipInputField != null)
+            var descubrimiento = ConnectionManager?.Descubrimiento;
+            if (descubrimiento != null)
             {
-                ipInputField.onSelect.RemoveListener(OnInputFieldSelect);
-                ipInputField.onSubmit.RemoveListener(OnInputFieldSubmit);
-            }
-
-            var kbWindow =
-                UiManager.Instance != null
-                    ? UiManager.Instance.GetWindow(WindowsIds.KeyboardUI) as KeyboardUI
-                    : null;
-            if (kbWindow != null)
-            {
-                kbWindow.OnKeyboardClosed -= HandleKeyboardClosed;
+                descubrimiento.PartidasCambiaron -= MostrarPartidas;
+                descubrimiento.DetenerBusqueda();
             }
 
             if (ConnectionManager != null)
@@ -372,68 +458,56 @@ namespace TDOM.Unity
                 EventSystem.current.SetSelectedGameObject(objetivo.gameObject);
         }
 
-        private void HandleKeyboardClosed()
+        private void MostrarPartidas(IReadOnlyList<PartidaLan> partidas)
         {
-            _lastKeyboardCloseTime = Time.unscaledTime;
-            SetInteractable(true);
-        }
-
-        private void OnInputFieldSelect(string _)
-        {
-            if (_connectionAttemptStarted)
+            if (partidasDropdown == null)
                 return;
 
-            if (Time.unscaledTime - _lastKeyboardCloseTime < 0.4f)
-                return;
-            AbrirTecladoVirtual();
-        }
+            bool ipEscrita =
+                _ipManualInput != null && !string.IsNullOrWhiteSpace(_ipManualInput.text);
+            bool usarEntradaManual = partidas.Count == 0 || ipEscrita;
+            partidasDropdown.gameObject.SetActive(!usarEntradaManual);
+            if (_ipManualInput != null)
+                _ipManualInput.gameObject.SetActive(usarEntradaManual);
 
-        private void OnInputFieldSubmit(string _)
-        {
-            AbrirTecladoVirtual();
-        }
-
-        public void AbrirTecladoVirtual()
-        {
-            if (_connectionAttemptStarted || UiManager.Instance == null)
-                return;
-
-            var kbWindow = UiManager.Instance.GetWindow(WindowsIds.KeyboardUI) as KeyboardUI;
-            if (kbWindow != null)
+            var perfil = ConnectionManager.Descubrimiento.Perfil;
+            string elegida = PartidaElegida(out var anterior) ? anterior.Ip : null;
+            var opciones = new List<string>();
+            int seleccion = 0;
+            for (int i = 0; i < partidas.Count; i++)
             {
-                if (kbWindow.IsOpen)
-                    return;
-
-                kbWindow.OnKeyboardClosed -= HandleKeyboardClosed;
-                kbWindow.OnKeyboardClosed += HandleKeyboardClosed;
-
-                kbWindow.AbrirParaInputField(ipInputField, this);
-            }
-            else
-            {
-                Debug.LogWarning(
-                    "[ConnectionUI] No se encontró la ventana KeyboardUI en UiManager."
+                opciones.Add(
+                    string.Format(perfil.FormatoPartida, partidas[i].Nombre, partidas[i].Ip)
                 );
+                if (partidas[i].Ip == elegida)
+                    seleccion = i;
             }
+            if (opciones.Count == 0)
+                opciones.Add(perfil.TextoBuscando);
+            partidasDropdown.ClearOptions();
+            partidasDropdown.AddOptions(opciones);
+            partidasDropdown.SetValueWithoutNotify(seleccion);
+        }
+
+        private bool PartidaElegida(out PartidaLan partida)
+        {
+            partida = default;
+            var partidas = ConnectionManager?.Descubrimiento?.Partidas;
+            if (partidas == null || partidasDropdown == null)
+                return false;
+            int indice = partidasDropdown.value;
+            if (indice < 0 || indice >= partidas.Count)
+                return false;
+            partida = partidas[indice];
+            return true;
         }
 
         private void IrASeleccionDePersonaje()
         {
             _navegandoAPersonaje = true;
-            CerrarTecladoVirtual();
             if (_cancelHostUI != null && _cancelHostUI.IsOpen)
                 _cancelHostUI.Hide();
             UiManager.Instance.SwitchWindow(WindowId, WindowsIds.ChSelectionUI);
-        }
-
-        private void CerrarTecladoVirtual()
-        {
-            var kbWindow =
-                UiManager.Instance != null
-                    ? UiManager.Instance.GetWindow(WindowsIds.KeyboardUI) as KeyboardUI
-                    : null;
-            if (kbWindow != null && kbWindow.IsOpen)
-                kbWindow.CerrarTeclado();
         }
 
         private void SuscribirseAGameFlow()
@@ -591,9 +665,16 @@ namespace TDOM.Unity
             if (ConnectionManager == null)
                 return;
 
+            _bloquearRegresoDuranteCreacion = true;
+            if (backButton != null)
+                backButton.interactable = false;
+
             SeleccionarModo(ConnectionMode.Host);
 
             ConnectionManager.OnCrearPartida();
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsHost)
+                DesbloquearRegresoTrasFalloDeCreacion();
+
             if (
                 NetworkManager.Singleton != null
                 && NetworkManager.Singleton.IsHost
@@ -608,11 +689,28 @@ namespace TDOM.Unity
             if (ConnectionManager == null)
                 return;
 
+            string ipManual = _ipManualInput != null ? _ipManualInput.text.Trim() : string.Empty;
+            if (!string.IsNullOrEmpty(ipManual))
+            {
+                SeleccionarModo(ConnectionMode.Client);
+                _cancelHostUI = ResolverCancelHostUI();
+                _cancelHostUI?.ConfigurarModoHost(false);
+                ConnectionManager.OnUnirse(ipManual);
+                return;
+            }
+
+            if (!PartidaElegida(out var partida))
+            {
+                if (statusText != null)
+                    statusText.text = "No se detectó una partida. Escribe la IP del anfitrión.";
+                return;
+            }
+
             SeleccionarModo(ConnectionMode.Client);
             _cancelHostUI = ResolverCancelHostUI();
             _cancelHostUI?.ConfigurarModoHost(false);
 
-            ConnectionManager.OnUnirse(ipInputField.text.Trim());
+            ConnectionManager.OnUnirse(partida.Ip);
         }
 
         private void SeleccionarModo(ConnectionMode mode)
@@ -760,7 +858,6 @@ namespace TDOM.Unity
 
         private void ActualizarTextoEstado(EstadoSesion estado)
         {
-            CerrarTecladoVirtual();
             ActualizarIndicadorEstado(ConexionListaParaPartida());
 
             if (statusText != null)
@@ -776,6 +873,9 @@ namespace TDOM.Unity
             ActualizarEstadoConTiempoCliente();
 
             bool activo = ConnectionManager.EstadoEsActivo(estado);
+            if (_bloquearRegresoDuranteCreacion && !activo)
+                DesbloquearRegresoTrasFalloDeCreacion();
+
             if (startHostButton != null)
                 startHostButton.interactable = !activo;
             if (startClientButton != null)
@@ -796,12 +896,17 @@ namespace TDOM.Unity
                     ConnectionManager != null && !ConnectionManager.UltimoIntentoFueCliente;
                 if (eraHost)
                     ResolverCancelHostUI()?.ActualizarIpHost(string.Empty);
-                if (eraHost && estado == EstadoSesion.Cancelada && ipInputField != null)
-                    ipInputField.text = string.Empty;
 
                 if (EventSystem.current != null)
                     RestaurarFocoControl();
             }
+        }
+
+        private void DesbloquearRegresoTrasFalloDeCreacion()
+        {
+            _bloquearRegresoDuranteCreacion = false;
+            if (backButton != null)
+                backButton.interactable = true;
         }
 
         private bool ConexionListaParaPartida(int jugadoresHost = -1)

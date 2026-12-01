@@ -14,11 +14,13 @@ namespace TDOM.Unity
         private static readonly int MoveYHash = Animator.StringToHash("MoveY");
         private static readonly int JumpHash = Animator.StringToHash("Jump");
         private static readonly int FallingHash = Animator.StringToHash("Falling");
+        private static readonly int GrapleHash = Animator.StringToHash("Graple");
         private static readonly int ShootHash = Animator.StringToHash("Shoot");
         private static readonly int AssaultHash = Animator.StringToHash("assault");
         private static readonly int AssaultStandStateHash = Animator.StringToHash("AssaultStand");
         private static readonly int DamageHash = Animator.StringToHash("Damage");
         private static readonly int DamageStateHash = Animator.StringToHash("Base Layer.Damage");
+        private static readonly int DamageShortStateHash = Animator.StringToHash("Damage");
         private static readonly int DeadHash = Animator.StringToHash("Dead");
         private static readonly int ReviveHash = Animator.StringToHash("Revive");
         private static readonly int ReviveStateHash = Animator.StringToHash("Revive");
@@ -55,6 +57,11 @@ namespace TDOM.Unity
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Owner
         );
+        private readonly NetworkVariable<bool> _grappling = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
         private readonly NetworkVariable<bool> _assault = new(
             false,
             NetworkVariableReadPermission.Everyone,
@@ -63,7 +70,13 @@ namespace TDOM.Unity
 
         private Vector3 _ultimaPos;
         private bool _assaultAutoReleasePending;
+        private bool _damageMovementLocked;
+        private bool _damageStateObserved;
+        private bool _reviveMovementLocked;
+        private bool _reviveStateObserved;
         private PlayerRoot _playerRoot;
+
+        public bool AnimationMovementLocked => _damageMovementLocked || _reviveMovementLocked;
 
         private void Awake()
         {
@@ -75,6 +88,7 @@ namespace TDOM.Unity
         {
             _ultimaPos = transform.position;
             _playerRoot = GetComponentInParent<PlayerRoot>();
+            RestablecerBloqueoDanio();
             if (_playerRoot != null)
             {
                 _playerRoot.Vida.OnValueChanged += AlCambiarVida;
@@ -90,12 +104,14 @@ namespace TDOM.Unity
                 AplicarModos(false, false, Vector2.zero);
                 _animator.SetBool(JumpHash, _jumping.Value);
                 _animator.SetBool(FallingHash, _falling.Value);
+                _animator.SetBool(GrapleHash, _grappling.Value);
                 _animator.SetBool(AssaultHash, _assault.Value);
             }
         }
 
         public override void OnNetworkDespawn()
         {
+            RestablecerBloqueoDanio();
             if (_playerRoot != null)
             {
                 _playerRoot.Vida.OnValueChanged -= AlCambiarVida;
@@ -108,13 +124,21 @@ namespace TDOM.Unity
 
         private void AlCambiarVida(float vidaAnterior, float vidaActual)
         {
-            if (_animator == null)
+            if (
+                _animator == null
+                || vidaActual <= 0f
+                || (_playerRoot != null && _playerRoot.EstaAbatidoOMuerto)
+            )
                 return;
 
             float danioRecibido = vidaAnterior - vidaActual;
             if (danioRecibido <= 0f)
                 return;
 
+            RestablecerBloqueoDanio();
+            _animator.SetBool(ReviveHash, false);
+            _damageMovementLocked = true;
+            _damageStateObserved = false;
             _animator.SetFloat(DamageHash, Mathf.Clamp(danioRecibido, 0f, DamageBlendMaximum));
             _animator.CrossFade(DamageStateHash, DamageTransitionDuration, 0, 0f);
         }
@@ -131,11 +155,17 @@ namespace TDOM.Unity
 
         private void AplicarEstadoVida(PlayerLifeState estado, bool iniciarRevive)
         {
+            RestablecerBloqueoDanio();
             if (_animator == null)
                 return;
 
             _animator.SetBool(DeadHash, estado != PlayerLifeState.Vivo);
             _animator.SetBool(ReviveHash, iniciarRevive);
+            if (iniciarRevive)
+            {
+                _reviveMovementLocked = true;
+                _reviveStateObserved = false;
+            }
         }
 
         public void ActualizarApuntado(bool apuntando, bool guardia, Vector2 movimiento)
@@ -168,6 +198,17 @@ namespace TDOM.Unity
             AplicarSalto(saltando, cayendo);
         }
 
+        public void ActualizarGancho(bool activo)
+        {
+            if (!IsOwner)
+                return;
+
+            if (_grappling.Value != activo)
+                _grappling.Value = activo;
+            if (_animator != null)
+                _animator.SetBool(GrapleHash, activo);
+        }
+
         public void IniciarAssault()
         {
             if (!IsOwner)
@@ -188,10 +229,14 @@ namespace TDOM.Unity
             if (dt <= 0f || _animator == null)
                 return;
 
+            ActualizarBloqueoDanio();
+            ActualizarBloqueoRevive();
+
             if (!IsOwner)
             {
                 AplicarModos(_aiming.Value, _guarding.Value, _aimMove.Value);
                 AplicarSalto(_jumping.Value, _falling.Value);
+                _animator.SetBool(GrapleHash, _grappling.Value);
                 _animator.SetBool(AssaultHash, _assault.Value);
             }
             else if (_assaultAutoReleasePending && LlegoAAssaultStand())
@@ -210,6 +255,70 @@ namespace TDOM.Unity
             _ultimaPos = posicionActual;
 
             _animator.SetFloat(SpeedHash, velocidad.magnitude, SpeedDampTime, dt);
+        }
+
+        private void ActualizarBloqueoDanio()
+        {
+            if (!_damageMovementLocked)
+                return;
+
+            var currentState = _animator.GetCurrentAnimatorStateInfo(0);
+            bool currentIsDamage = currentState.shortNameHash == DamageShortStateHash;
+            bool nextIsDamage =
+                _animator.IsInTransition(0)
+                && _animator.GetNextAnimatorStateInfo(0).shortNameHash == DamageShortStateHash;
+
+            if (currentIsDamage || nextIsDamage)
+            {
+                _damageStateObserved = true;
+                return;
+            }
+
+            if (_damageStateObserved)
+            {
+                LiberarBloqueoDanio();
+                return;
+            }
+
+            // Otro CrossFade del mismo cuadro (cancelar el ataque por el golpe) pisa al de Damage.
+            _animator.CrossFade(DamageStateHash, DamageTransitionDuration, 0, 0f);
+        }
+
+        private void LiberarBloqueoDanio()
+        {
+            _damageMovementLocked = false;
+            _damageStateObserved = false;
+        }
+
+        private void ActualizarBloqueoRevive()
+        {
+            if (!_reviveMovementLocked)
+                return;
+
+            bool currentIsRevive =
+                _animator.GetCurrentAnimatorStateInfo(0).shortNameHash == ReviveStateHash;
+            bool nextIsRevive =
+                _animator.IsInTransition(0)
+                && _animator.GetNextAnimatorStateInfo(0).shortNameHash == ReviveStateHash;
+
+            if (currentIsRevive || nextIsRevive)
+            {
+                _reviveStateObserved = true;
+                return;
+            }
+
+            if (_reviveStateObserved)
+            {
+                _reviveMovementLocked = false;
+                _reviveStateObserved = false;
+            }
+        }
+
+        public void RestablecerBloqueoDanio()
+        {
+            LiberarBloqueoDanio();
+            _reviveMovementLocked = false;
+            _reviveStateObserved = false;
         }
 
         private bool LlegoAAssaultStand()

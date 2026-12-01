@@ -4,15 +4,16 @@ using System.Collections.Generic;
 using TDOM.Contracts;
 using TDOM.Data;
 using TDOM.Gameplay.Combat;
-using TDOM.Gameplay.Core;
 using TDOM.Gameplay.Vfx;
 using TDOM.Unity;
+using TDOM.Unity.Audio;
 using TDOM.Unity.Camera;
 using TDOM.Unity.Player;
 using TDOM.Unity.Vfx;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Serialization;
+using ComboPhase = TDOM.Gameplay.Core.ComboPhase;
 
 namespace TDOM.Unity.Combat
 {
@@ -40,6 +41,9 @@ namespace TDOM.Unity.Combat
         [SerializeField]
         private CombatVfx _vfx;
 
+        [SerializeField]
+        private SfxCombate _sfx;
+
         [Serializable]
         private struct VfxGolpeLigero
         {
@@ -49,11 +53,31 @@ namespace TDOM.Unity.Combat
 
             [Min(0f)]
             public float Retardo;
+
+            public VfxBase EfectoAlImpactar;
+        }
+
+        private struct VfxPendiente
+        {
+            public VfxGolpeLigero Ajuste;
+            public bool Espejo;
+            public Vector3 Desplazamiento;
+            public float HoraPrevista;
+            public bool EsGiro;
+            public bool AlturaFija;
         }
 
         [Header("Vfx en red de los golpes ligeros")]
         [SerializeField]
         private VfxRed _vfxRed;
+
+        [SerializeField]
+        private bool _vfxGolpeSoloAlImpactar;
+
+        private readonly VfxPendientesDeImpacto<VfxPendiente> _vfxPendientes =
+            new VfxPendientesDeImpacto<VfxPendiente>();
+        private readonly List<VfxPendiente> _vfxConfirmados = new List<VfxPendiente>();
+        private int _golpeVfx;
 
         [SerializeField, FormerlySerializedAs("_vfxPrimerGolpe")]
         private VfxBase _vfxGolpeLigero;
@@ -98,6 +122,14 @@ namespace TDOM.Unity.Combat
             },
         };
 
+        [Header("Vfx en red del combo")]
+        [SerializeField]
+        [Tooltip(
+            "Efecto que sale ademas del vfx del golpe ligero, uno por golpe del combo: golpe 1, "
+                + "golpe 2 y cargado tras un ligero. Vacio: sin efecto extra."
+        )]
+        private VfxGolpeLigero[] _vfxComboPorGolpe = new VfxGolpeLigero[0];
+
         [Header("Vfx en red del cargado")]
         [SerializeField]
         private VfxGolpeLigero _vfxCargado = new VfxGolpeLigero
@@ -105,6 +137,13 @@ namespace TDOM.Unity.Combat
             Giro = new Vector3(0f, 0f, 45f),
             GiroEspejo = new Vector3(0f, 0f, -45f),
         };
+
+        [SerializeField]
+        [Tooltip(
+            "Arco que sale ademas de las siluetas al soltar un cargado sin golpes ligeros "
+                + "previos. Vacio: sin efecto."
+        )]
+        private VfxGolpeLigero _vfxArcoCargado;
 
         [SerializeField]
         [Tooltip("Silueta que sale al soltar, una por etapa de color de la carga.")]
@@ -121,6 +160,12 @@ namespace TDOM.Unity.Combat
         [SerializeField, Min(0f)]
         [Tooltip("Metros que la silueta grande del centro sale por delante de las laterales.")]
         private float _adelantoCargadoCentral = 0.6f;
+
+        [SerializeField]
+        private bool _vfxCargadoAlturaFija;
+
+        [SerializeField]
+        private float _alturaVfxCargado;
 
         [SerializeField]
         [Tooltip("Tornado de siluetas que sale en cada corte del cargado de giros.")]
@@ -154,7 +199,7 @@ namespace TDOM.Unity.Combat
         [SerializeField, Min(0f)]
         [Tooltip(
             "Segundos tras iniciar un golpe en los que el hitbox sigue detectando mientras la espada "
-                + "se mueve con la animacion. Cada zona se golpea una sola vez por golpe. "
+                + "se mueve con la animacion. Cada zona de dano se golpea una vez por golpe. "
                 + "0 = solo se detecta al iniciar el golpe, con la espada todavia en reposo."
         )]
         private float _ventanaBarridoMelee = 0.35f;
@@ -199,6 +244,13 @@ namespace TDOM.Unity.Combat
         )]
         private float _factorEmpujeSinImpacto = 0.5f;
 
+        [SerializeField, Min(0f)]
+        [Tooltip(
+            "Solo Ayla: metros que sube (mini salto, vuelve a donde estaba) cuando un golpe de "
+                + "combo conecta con el jefe, incluso si esta en el suelo. 0 = no sube."
+        )]
+        private float _saltoAlGolpearJefe = 0.5f;
+
         [Header("Carga del cargado")]
         [SerializeField, Min(0f)]
         [Tooltip(
@@ -219,6 +271,46 @@ namespace TDOM.Unity.Combat
 
         [SerializeField]
         private float _radioDisparo = 0.5f;
+
+        [SerializeField, Min(0f)]
+        [Tooltip(
+            "Metros que el origen enviado por el cliente puede alejarse de donde lo ve el servidor. "
+                + "Si se pasa, el disparo sale desde el origen que conoce el servidor."
+        )]
+        private float _toleranciaOrigenDisparo = 3f;
+
+        [SerializeField]
+        [Tooltip("Proyectil del disparo cargado. Vacio: usa el proyectil normal.")]
+        private GameObject _proyectilCargadoPrefab;
+
+        [Serializable]
+        private struct VfxCargaEnPunto
+        {
+            public VfxBase Efecto;
+            public Transform Punto;
+        }
+
+        [Header("Vfx en red de la carga")]
+        [SerializeField]
+        [Tooltip(
+            "Efectos que salen mientras se carga el ataque cuerpo a cuerpo, cada uno siguiendo "
+                + "su punto (por ejemplo, uno por mano). Cada efecto debe ser un prefab distinto."
+        )]
+        private VfxCargaEnPunto[] _vfxCargaMelee = new VfxCargaEnPunto[0];
+
+        [SerializeField]
+        [Tooltip(
+            "Energia que se concentra mientras se carga el disparo, despues del HoldThreshold, "
+                + "y sigue a Origen Carga Disparo. Vacio: sin efecto."
+        )]
+        private VfxBase _vfxCargaDisparo;
+
+        [SerializeField]
+        [Tooltip(
+            "Punto que sigue la carga del disparo, por ejemplo la mano del arma. Vacio: Origen Disparo."
+        )]
+        private Transform _origenCargaDisparo;
+        private bool _cargaVisibleDisparo;
         private bool _cargaVisibleMelee;
         private bool _incapacitado;
         private bool _girosEnCurso;
@@ -255,7 +347,37 @@ namespace TDOM.Unity.Combat
             _poseGirosActiva = false;
             _cargaVisibleMelee = false;
             MostrarCarga(false);
+            if (_sfx != null)
+                _sfx.Carga(false);
+            ActivarVfxCargaMelee(false);
+            ActivarVfxCarga(_vfxCargaDisparo, false);
+            _cargaVisibleDisparo = false;
             _combatAnimator?.CancelarAtaque(false);
+        }
+
+        public void InterrumpirPorGolpe()
+        {
+            if (!IsOwner)
+                return;
+
+            _melee?.Cancelar();
+            _disparo?.Cancelar();
+            CancelarGolpeDiferido();
+            _girosEnCurso = false;
+            _poseGirosActiva = false;
+            _cargaVisibleMelee = false;
+            _cargaVisibleDisparo = false;
+            MostrarCarga(false);
+            if (_sfx != null)
+                _sfx.Carga(false);
+            ActivarVfxCargaMelee(false);
+            ActivarVfxCarga(_vfxCargaDisparo, false);
+            if (_combatAnimator != null)
+            {
+                _combatAnimator.CargaEnCurso = false;
+                _combatAnimator.CancelarAtaque(false);
+            }
+            CancelarAtaqueRpc(false);
         }
 
         public float RadioHitbox => _radioHitbox;
@@ -333,6 +455,14 @@ namespace TDOM.Unity.Combat
             _root = GetComponentInParent<PlayerRoot>();
             _origenHoja = GetComponentInChildren<IOrigenVfxGolpe>(true);
             _cargaArma = GetComponentInChildren<ICargaVfx>(true);
+            if (_sfx == null)
+                _sfx = GetComponent<SfxCombate>();
+            foreach (VfxCargaEnPunto carga in _vfxCargaMelee)
+                SeguirConVfxCarga(carga.Efecto, carga.Punto);
+            SeguirConVfxCarga(
+                _vfxCargaDisparo,
+                _origenCargaDisparo != null ? _origenCargaDisparo : _origenDisparo
+            );
 
             if (_vfx == null)
                 Debug.LogWarning($"[PlayerCombat] _vfx no asignado en {name}");
@@ -363,6 +493,7 @@ namespace TDOM.Unity.Combat
             {
                 _combatAnimator.ImpactoGiros += AlImpactoGiro;
                 _combatAnimator.SecuenciaGirosTerminada += AlTerminarGiros;
+                _combatAnimator.GolpeLigeroIniciado += OnGolpeLigeroIniciado;
             }
 
             if (_definition != null && _definition.Ranged != null)
@@ -372,7 +503,8 @@ namespace TDOM.Unity.Combat
                     _definition.Ranged.Charged,
                     _definition.Ranged.HoldThreshold,
                     _definition.Ranged.MaxChargeTime,
-                    _definition.Ranged.BufferWindow
+                    _definition.Ranged.BufferWindow,
+                    encadenarAlTerminar: true
                 );
             }
         }
@@ -383,21 +515,35 @@ namespace TDOM.Unity.Combat
             {
                 _combatAnimator.ImpactoGiros -= AlImpactoGiro;
                 _combatAnimator.SecuenciaGirosTerminada -= AlTerminarGiros;
+                _combatAnimator.GolpeLigeroIniciado -= OnGolpeLigeroIniciado;
             }
             base.OnNetworkDespawn();
         }
 
-        private bool PuedeConsumirEnergia(AttackEvent evento)
+        // Cargado: ChargedCost. Disparo normal: ShotCost (mana de Zendre). El golpe cuerpo a
+        // cuerpo normal no cuesta.
+        private float CostoDeAtaque(AttackEvent evento, bool esDisparo)
         {
-            if (evento.Kind != AttackKind.Charged || _definition?.Energy == null)
+            if (_definition?.Energy == null)
+                return 0f;
+            if (evento.Kind == AttackKind.Charged)
+                return _definition.Energy.ChargedCost;
+            return esDisparo ? _definition.Energy.ShotCost : 0f;
+        }
+
+        private bool PuedeConsumirEnergia(AttackEvent evento, bool esDisparo = false)
+        {
+            float costo = CostoDeAtaque(evento, esDisparo);
+            if (costo <= 0f)
                 return true;
 
-            if (_root == null || _root.Energia.Value < _definition.Energy.ChargedCost)
+            if (_root == null || _root.Energia.Value < costo)
             {
-                Debug.Log("[Energia] sin energía para el cargado");
+                Debug.Log("[Energia] sin energía para el ataque");
+                _root?.NotificarFaltaEnergia();
                 return false;
             }
-            ConsumirEnergiaRpc(_definition.Energy.ChargedCost);
+            ConsumirEnergiaRpc(costo);
             return true;
         }
 
@@ -450,6 +596,7 @@ namespace TDOM.Unity.Combat
             }
 
             ProcesarCambiosDeFase(prevMeleePhase, prevDisparoPhase);
+            ActualizarVfxCargaDisparo();
 
             if (_melee != null)
             {
@@ -459,6 +606,8 @@ namespace TDOM.Unity.Combat
                     _cargaVisibleMelee = visible;
                     MostrarCarga(visible);
                     CargaRpc(visible);
+                    if (_sfx != null)
+                        _sfx.Carga(visible);
                 }
             }
         }
@@ -517,10 +666,71 @@ namespace TDOM.Unity.Combat
             }
         }
 
-        private void EjecutarDisparo(AttackEvent evento)
+        private void LanzarVfxArcoCargado(bool cargadoSinLigeros, bool espejo)
         {
+            if (!cargadoSinLigeros || _vfxRed == null || _vfxArcoCargado.Efecto == null)
+                return;
+
+            StartCoroutine(LanzarVfxGolpeLigeroConRetardo(_vfxArcoCargado, espejo));
+        }
+
+        private void ActivarVfxCarga(VfxBase efecto, bool activa)
+        {
+            if (_vfxRed == null || efecto == null)
+                return;
+
+            if (activa)
+                _vfxRed.Lanzar(efecto, transform.position, transform.rotation);
+            else
+                _vfxRed.Detener(efecto);
+        }
+
+        private void ActivarVfxCargaMelee(bool activa)
+        {
+            foreach (VfxCargaEnPunto carga in _vfxCargaMelee)
+                ActivarVfxCarga(carga.Efecto, activa);
+        }
+
+        private void ActualizarVfxCargaDisparo()
+        {
+            bool visible = _disparo != null && _disparo.CargaVisible;
+            if (visible == _cargaVisibleDisparo)
+                return;
+
+            _cargaVisibleDisparo = visible;
+            ActivarVfxCarga(_vfxCargaDisparo, visible);
+            if (_sfx != null)
+                _sfx.Carga(visible);
+        }
+
+        private void SeguirConVfxCarga(VfxBase efecto, params Transform[] puntos)
+        {
+            VfxPool pool = _vfxRed != null ? _vfxRed.Pool : null;
+            if (pool == null || efecto == null)
+                return;
+
+            if (pool.Pedir(pool.Indice(efecto)) is VfxCargaSeguida instancia)
+                instancia.Seguir(transform, puntos);
+        }
+
+        private AttackEvent AjustarDisparoAEnergia(AttackEvent evento)
+        {
+            if (_root == null || _definition?.Energy == null)
+                return evento;
+
+            return ResolutorEnergiaDisparo.SegunEnergia(
+                evento,
+                _root.Energia.Value,
+                _definition.Energy.ChargedCost,
+                _definition.Ranged.Steps
+            );
+        }
+
+        private void EjecutarDisparo(AttackEvent eventoSolicitado)
+        {
+            AttackEvent evento = AjustarDisparoAEnergia(eventoSolicitado);
             bool cargado = evento.Kind == AttackKind.Charged;
-            if (!PuedeConsumirEnergia(evento))
+            if (!PuedeConsumirEnergia(evento, esDisparo: true))
                 return;
 
             if (_logCombo)
@@ -536,6 +746,7 @@ namespace TDOM.Unity.Combat
                 _combatAnimator.PlayShot(evento.ComboIndex, cargado);
             if (_vfx != null)
                 _vfx.Disparo(cargado);
+            ReproducirSfxDisparo(cargado);
             _debugFeedback?.FlashActive(0.1f);
             if (_feedback != null)
                 _feedback.OnAtaquePropio();
@@ -552,6 +763,17 @@ namespace TDOM.Unity.Combat
             }
 
             ReproducirDisparoRpc(evento.ComboIndex, cargado);
+        }
+
+        private void ReproducirSfxDisparo(bool cargado)
+        {
+            if (_sfx == null)
+                return;
+
+            _sfx.Disparo(
+                _origenDisparo != null ? _origenDisparo.position : transform.position,
+                cargado
+            );
         }
 
         private InputSnapshot ComoDisparo(InputSnapshot input)
@@ -635,9 +857,13 @@ namespace TDOM.Unity.Combat
                     giros,
                     ligeros
                 );
+            LanzarVfxArcoCargado(cargado && !giros && ligeros == 0, espejo);
             if (_vfx != null)
                 _vfx.Golpe(evento.ComboIndex, cargado, evento.ChargeRatio);
+            ReproducirSfxGolpe(evento.ComboIndex, cargado);
+            _golpeVfx = _vfxPendientes.IniciarGolpe();
             LanzarVfxGolpeLigero(evento, cargado, espejo);
+            LanzarVfxCombo(evento, cargado, espejo, ligeros);
             _debugFeedback?.FlashActive(0.1f);
 
             if (!giros)
@@ -662,6 +888,23 @@ namespace TDOM.Unity.Combat
             );
         }
 
+        private void ReproducirSfxGolpe(int comboIndex, bool cargado)
+        {
+            if (_sfx == null)
+                return;
+
+            if (cargado)
+                _sfx.LiberacionCargado();
+            else if (_combatAnimator == null)
+                _sfx.Golpe(comboIndex);
+        }
+
+        private void OnGolpeLigeroIniciado(int comboIndex)
+        {
+            if (IsOwner && _sfx != null)
+                _sfx.Golpe(comboIndex);
+        }
+
         private void LanzarVfxGolpeLigero(AttackEvent evento, bool cargado, bool espejo)
         {
             if (_vfxRed == null || _vfxGolpeLigero == null)
@@ -677,9 +920,35 @@ namespace TDOM.Unity.Combat
             if (evento.ComboIndex < 0 || evento.ComboIndex >= _vfxPorGolpeLigero.Length)
                 return;
 
-            StartCoroutine(
-                LanzarVfxGolpeLigeroConRetardo(_vfxPorGolpeLigero[evento.ComboIndex], espejo)
-            );
+            ProgramarVfxGolpe(_vfxPorGolpeLigero[evento.ComboIndex], espejo, Vector3.zero);
+        }
+
+        private void LanzarVfxCombo(AttackEvent evento, bool cargado, bool espejo, int ligeros)
+        {
+            if (_vfxRed == null || (cargado && _girosEnCurso))
+                return;
+
+            int indice = IndiceVfxCombo.Resolver(cargado, evento.ComboIndex, ligeros);
+            if (
+                indice < 0
+                || indice >= _vfxComboPorGolpe.Length
+                || (
+                    _vfxComboPorGolpe[indice].Efecto == null
+                    && _vfxComboPorGolpe[indice].EfectoAlImpactar == null
+                )
+            )
+                return;
+
+            VfxGolpeLigero combo = _vfxComboPorGolpe[indice];
+            if (combo.Efecto != null)
+                StartCoroutine(LanzarVfxGolpeLigeroConRetardo(combo, espejo));
+
+            if (combo.EfectoAlImpactar == null)
+                return;
+
+            VfxGolpeLigero alImpactar = combo;
+            alImpactar.Efecto = combo.EfectoAlImpactar;
+            AgregarVfxPendiente(alImpactar, espejo, Vector3.zero);
         }
 
         private void LanzarVfxCargado(float progreso, bool espejo)
@@ -687,22 +956,90 @@ namespace TDOM.Unity.Combat
             VfxGolpeLigero lateral = _vfxCargado;
             lateral.Efecto = EfectoCargado(progreso);
             foreach (float desplazamiento in _desplazamientosCargadoLaterales)
-                StartCoroutine(
-                    LanzarVfxGolpeLigeroConRetardo(lateral, espejo, Vector3.right * desplazamiento)
+                ProgramarVfxGolpe(
+                    lateral,
+                    espejo,
+                    Vector3.right * desplazamiento,
+                    _vfxCargadoAlturaFija
                 );
 
             VfxBase grande = EfectoPorEtapa(_vfxCargadoGrandePorEtapa, progreso);
             VfxGolpeLigero central = lateral;
             if (grande != null)
                 central.Efecto = grande;
-            StartCoroutine(
-                LanzarVfxGolpeLigeroConRetardo(
-                    central,
-                    espejo,
-                    Vector3.forward * _adelantoCargadoCentral
-                )
+            ProgramarVfxGolpe(
+                central,
+                espejo,
+                Vector3.forward * _adelantoCargadoCentral,
+                _vfxCargadoAlturaFija
             );
         }
+
+        private void ProgramarVfxGolpe(
+            VfxGolpeLigero ajuste,
+            bool espejo,
+            Vector3 desplazamiento,
+            bool alturaFija = false
+        )
+        {
+            if (!_vfxGolpeSoloAlImpactar)
+            {
+                StartCoroutine(
+                    LanzarVfxGolpeLigeroConRetardo(ajuste, espejo, desplazamiento, alturaFija)
+                );
+                return;
+            }
+
+            AgregarVfxPendiente(ajuste, espejo, desplazamiento, alturaFija);
+        }
+
+        private void AgregarVfxPendiente(
+            VfxGolpeLigero ajuste,
+            bool espejo,
+            Vector3 desplazamiento,
+            bool alturaFija = false
+        )
+        {
+            _vfxPendientes.Agregar(
+                new VfxPendiente
+                {
+                    Ajuste = ajuste,
+                    Espejo = espejo,
+                    Desplazamiento = desplazamiento,
+                    HoraPrevista = Time.time + ajuste.Retardo,
+                    AlturaFija = alturaFija,
+                }
+            );
+        }
+
+        private void LanzarVfxConfirmados(int golpe)
+        {
+            if (!_vfxPendientes.Confirmar(golpe, _vfxConfirmados))
+                return;
+
+            foreach (VfxPendiente pendiente in _vfxConfirmados)
+            {
+                if (pendiente.EsGiro)
+                {
+                    LanzarVfxTornadoGiro();
+                    continue;
+                }
+
+                VfxGolpeLigero ajuste = pendiente.Ajuste;
+                ajuste.Retardo = Mathf.Max(0f, pendiente.HoraPrevista - Time.time);
+                StartCoroutine(
+                    LanzarVfxGolpeLigeroConRetardo(
+                        ajuste,
+                        pendiente.Espejo,
+                        pendiente.Desplazamiento,
+                        pendiente.AlturaFija
+                    )
+                );
+            }
+        }
+
+        [Rpc(SendTo.Owner)]
+        private void GolpeConfirmadoRpc(int golpe) => LanzarVfxConfirmados(golpe);
 
         private VfxBase EfectoCargado(float progreso)
         {
@@ -714,6 +1051,18 @@ namespace TDOM.Unity.Combat
         {
             int etapa = _cargaArma != null ? _cargaArma.EtapaDe(progreso) : EtapasCarga.SinEtapa;
             return etapa >= 0 && etapa < efectos.Length ? efectos[etapa] : null;
+        }
+
+        private void ProgramarVfxGiro()
+        {
+            if (!_vfxGolpeSoloAlImpactar)
+            {
+                LanzarVfxTornadoGiro();
+                return;
+            }
+
+            _golpeVfx = _vfxPendientes.IniciarGolpe();
+            _vfxPendientes.Agregar(new VfxPendiente { EsGiro = true });
         }
 
         private void LanzarVfxTornadoGiro()
@@ -743,7 +1092,8 @@ namespace TDOM.Unity.Combat
         private IEnumerator LanzarVfxGolpeLigeroConRetardo(
             VfxGolpeLigero ajuste,
             bool espejo,
-            Vector3 desplazamientoLocal = default
+            Vector3 desplazamientoLocal = default,
+            bool alturaFija = false
         )
         {
             yield return new WaitForSeconds(ajuste.Retardo);
@@ -763,9 +1113,13 @@ namespace TDOM.Unity.Combat
                 rotacion = rotacionEstela * Quaternion.Euler(_giroVfxEnEstela);
             }
 
+            Vector3 destino = posicion + transform.rotation * desplazamientoLocal;
+            if (alturaFija)
+                destino.y = transform.position.y + _alturaVfxCargado;
+
             _vfxRed.Lanzar(
                 ajuste.Efecto != null ? ajuste.Efecto : _vfxGolpeLigero,
-                posicion + transform.rotation * desplazamientoLocal,
+                destino,
                 rotacion,
                 MarcoTajo.Avance(transform.forward, _avanceVfxGolpeLigero)
             );
@@ -807,6 +1161,7 @@ namespace TDOM.Unity.Combat
         private void ImpactarMelee(AttackEvent evento, int ligeros)
         {
             bool huboImpacto = false;
+            bool golpeoAlJefe = false;
             if (_hitbox != null)
             {
                 var impactos = _hitbox.DetectarImpactos(_radioHitbox, _alcanceHitbox);
@@ -814,9 +1169,18 @@ namespace TDOM.Unity.Combat
                 {
                     if (imp.Objeto != null)
                     {
+                        if (!_zonasGolpeadas.Add((imp.Objeto.NetworkObjectId, imp.Zona)))
+                            continue;
+
                         huboImpacto = true;
-                        _zonasGolpeadas.Add((imp.Objeto.NetworkObjectId, imp.Zona));
-                        ReportarGolpeRpc(evento, imp.Objeto.NetworkObjectId, ReferenciaZona(imp));
+                        if (imp.Objeto.GetComponentInParent<BossController>() != null)
+                            golpeoAlJefe = true;
+                        ReportarGolpeRpc(
+                            evento,
+                            imp.Objeto.NetworkObjectId,
+                            _golpeVfx,
+                            ReferenciaZona(imp)
+                        );
                     }
                 }
             }
@@ -838,10 +1202,19 @@ namespace TDOM.Unity.Combat
                             + (huboImpacto ? "(conecto)" : "(sin impacto)")
                             + $" al {factor * 100f:F0}%"
                     );
+                // Ayla sube un poco al conectar con el jefe (los ojos quedan altos).
+                bool saltaPorJefe =
+                    golpeoAlJefe
+                    && _saltoAlGolpearJefe > 0f
+                    && _definition != null
+                    && _definition.DisplayName == "Ayla";
                 _root.EmpujarPorCombo(
                     _empujeAdelante * factor,
-                    _empujeArriba * factor,
-                    _empujeDuracion
+                    saltaPorJefe
+                        ? Mathf.Max(_empujeArriba * factor, _saltoAlGolpearJefe)
+                        : _empujeArriba * factor,
+                    _empujeDuracion,
+                    saltaPorJefe
                 );
             }
 
@@ -858,8 +1231,9 @@ namespace TDOM.Unity.Combat
 
         // El golpe de ImpactarMelee se detecta cuando arranca la animacion, con la espada aun en
         // reposo. Este barrido repite la deteccion mientras la espada se mueve, para que un ojo
-        // alcanzado a mitad del tajo cuente. Cada zona se reporta una sola vez por golpe (un
-        // segundo reporte sobre un ojo abierto seria un rebote, es decir, danio).
+        // alcanzado a mitad del tajo cuente. Cada HitZone se reporta una sola vez por golpe,
+        // aunque varios colliders de esa zona entren en el hitbox. Dos ojos del mismo jefe
+        // son zonas distintas y ambos pueden recibir el impacto.
         private IEnumerator BarridoMelee(AttackEvent evento, float retardo, int ligeros)
         {
             if (retardo > 0f)
@@ -884,7 +1258,12 @@ namespace TDOM.Unity.Combat
                         continue;
 
                     huboNuevo = true;
-                    ReportarGolpeRpc(evento, imp.Objeto.NetworkObjectId, ReferenciaZona(imp));
+                    ReportarGolpeRpc(
+                        evento,
+                        imp.Objeto.NetworkObjectId,
+                        _golpeVfx,
+                        ReferenciaZona(imp)
+                    );
                 }
 
                 if (huboNuevo && _feedback != null)
@@ -903,7 +1282,7 @@ namespace TDOM.Unity.Combat
             if (!IsOwner || _incapacitado || !_girosEnCurso)
                 return;
 
-            LanzarVfxTornadoGiro();
+            ProgramarVfxGiro();
             if (_hitbox == null)
                 return;
 
@@ -915,6 +1294,8 @@ namespace TDOM.Unity.Combat
                 _eventoGiros.Damage * factor
             );
 
+            _zonasGolpeadas.Clear();
+
             if (_logCombo)
                 Debug.Log(
                     $"[Combo][{NombrePersonaje}] giro {indice} {(esFinal ? "(final) " : "")}daño {evento.Damage}"
@@ -924,10 +1305,18 @@ namespace TDOM.Unity.Combat
             var impactos = _hitbox.DetectarImpactos(_radioHitbox, _alcanceHitbox);
             foreach (var imp in impactos)
             {
-                if (imp.Objeto == null)
+                if (
+                    imp.Objeto == null
+                    || !_zonasGolpeadas.Add((imp.Objeto.NetworkObjectId, imp.Zona))
+                )
                     continue;
                 huboImpacto = true;
-                ReportarGolpeRpc(evento, imp.Objeto.NetworkObjectId, ReferenciaZona(imp));
+                ReportarGolpeRpc(
+                    evento,
+                    imp.Objeto.NetworkObjectId,
+                    _golpeVfx,
+                    ReferenciaZona(imp)
+                );
             }
 
             if (huboImpacto && _feedback != null)
@@ -1041,6 +1430,7 @@ namespace TDOM.Unity.Combat
         private void ReportarGolpeRpc(
             AttackEvent evento,
             ulong objetivoId,
+            int golpe,
             NetworkBehaviourReference hitZoneRef = default
         )
         {
@@ -1057,7 +1447,8 @@ namespace TDOM.Unity.Combat
                 return;
             }
 
-            AplicarImpacto(evento, objetivoId, hitZoneRef, TipoImpactoOjo.Melee);
+            if (AplicarImpacto(evento, objetivoId, hitZoneRef, TipoImpactoOjo.Melee))
+                GolpeConfirmadoRpc(golpe);
         }
 
         [Rpc(SendTo.Server)]
@@ -1081,7 +1472,7 @@ namespace TDOM.Unity.Combat
             AplicarImpacto(evento, objetivoId, hitZoneRef, TipoImpactoOjo.Disparo);
         }
 
-        private void AplicarImpacto(
+        private bool AplicarImpacto(
             AttackEvent evento,
             ulong objetivoId,
             NetworkBehaviourReference hitZoneRef,
@@ -1095,7 +1486,10 @@ namespace TDOM.Unity.Combat
                 )
                 || obj == null
             )
-                return;
+                return false;
+
+            if (obj.GetComponentInParent<PlayerRoot>() != null)
+                return false;
 
             if (hitZoneRef.TryGet(out HitZone hitZone) && hitZone != null)
             {
@@ -1104,7 +1498,7 @@ namespace TDOM.Unity.Combat
                     Debug.LogWarning(
                         $"[SERVER] {tipo} rechazado: la zona {hitZone.name} no pertenece a {obj.name}"
                     );
-                    return;
+                    return false;
                 }
 
                 var ataquesArek = obj.GetComponent<AtaquesArek>();
@@ -1112,7 +1506,18 @@ namespace TDOM.Unity.Combat
 
                 bool atacanteEsAyla = _definition != null && _definition.DisplayName == "Ayla";
                 hitZone.RegistrarImpacto(evento.Damage, OwnerClientId, tipo, atacanteEsAyla);
-                return;
+                return true;
+            }
+
+            if (
+                tipo == TipoImpactoOjo.Melee
+                && _definition != null
+                && (_definition.DisplayName == "Ayla" || _definition.DisplayName == "Zendre")
+                && obj.TryGetComponent(out ParedMeleeAyla pared)
+            )
+            {
+                pared.RecibirMeleeDeAyla(evento.Damage);
+                return true;
             }
 
             obj.GetComponent<AtaquesArek>()?.RegistrarImpacto(OwnerClientId);
@@ -1120,6 +1525,7 @@ namespace TDOM.Unity.Combat
             Debug.Log(
                 $"[SERVER] {tipo} validado contra {objetivoId} ({obj.name}): {evento.Damage} de daño"
             );
+            return true;
         }
 
         private Vector3 DireccionDeDisparo() =>
@@ -1133,11 +1539,10 @@ namespace TDOM.Unity.Combat
             if (_incapacitado)
                 return;
 
-            if (Vector3.Distance(origen, transform.position) > 3f)
-                return;
+            origen = ValidarOrigenDisparo(origen);
             Quaternion rotacion =
                 dir != Vector3.zero ? Quaternion.LookRotation(dir) : transform.rotation;
-            GameObject go = Instantiate(_proyectilPrefab, origen, rotacion);
+            GameObject go = Instantiate(ProyectilPara(evento), origen, rotacion);
             Proyectil proyectil = go.GetComponent<Proyectil>();
             if (proyectil != null)
             {
@@ -1150,6 +1555,17 @@ namespace TDOM.Unity.Combat
                 networkObject.Spawn();
             }
         }
+
+        private Vector3 ValidarOrigenDisparo(Vector3 origenDelCliente)
+        {
+            float desfase = Vector3.Distance(origenDelCliente, transform.position);
+            return desfase <= _toleranciaOrigenDisparo ? origenDelCliente : _origenDisparo.position;
+        }
+
+        private GameObject ProyectilPara(AttackEvent evento) =>
+            evento.Kind == AttackKind.Charged && _proyectilCargadoPrefab != null
+                ? _proyectilCargadoPrefab
+                : _proyectilPrefab;
 
         [Rpc(SendTo.NotOwner)]
         private void CargaRpc(bool activa)

@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using TDOM.Gameplay;
 using TDOM.Gameplay.Core;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -12,10 +14,16 @@ namespace TDOM.Unity
 {
     public class ConnectionManager : Singleton<ConnectionManager>
     {
-        private const float TiempoMaxCierreRed = 3f;
+        private const float TiempoMaxCierreRed = 10f;
+        private const ushort PuertoPartida = 7777;
+        private const string MensajeConexionPerdida = "Se perdió la conexión con la partida.";
+        private const string MensajeJugadorDesconectado = "El otro jugador se desconectó.";
 
         [SerializeField]
         private GameObject gameFlowNetworkPrefab;
+
+        [SerializeField]
+        private DescubrimientoLan _descubrimiento;
 
         [Header("Tiempos de espera")]
         [Tooltip("Segundos que un cliente espera respuesta del host antes de cancelar solo.")]
@@ -30,6 +38,7 @@ namespace TDOM.Unity
 
         private readonly SessionStatus _status = new();
         private readonly HashSet<ulong> _clientesAprobadosPendientes = new();
+        private readonly HashSet<ulong> _clientesEnSesion = new();
         public event Action<EstadoSesion> OnEstadoCambiado;
         public event Action<int> OnJugadoresCambiado;
         public event Action OnCargaEscenaIniciada;
@@ -39,13 +48,16 @@ namespace TDOM.Unity
         public event Action<int> OnTiempoRestanteCambiado;
         public EstadoSesion EstadoActual => _status.Estado;
 
-        private bool _isSubscribed;
+        private NetworkManager _networkManagerSuscrito;
         private float _finTiempoLimiteConexion = -1f;
         private bool _cerrandoRed;
         private bool _intentoComoCliente;
+        private bool _partidaEnCurso;
         private int _ultimoSegundoNotificado = -1;
 
         public bool CerrandoRed => _cerrandoRed;
+
+        public DescubrimientoLan Descubrimiento => _descubrimiento;
 
         public bool PuedeCancelar => !_cerrandoRed && EstadoEsActivo(_status.Estado);
 
@@ -72,21 +84,24 @@ namespace TDOM.Unity
         private void OnEnable()
         {
             SuscribirEventosNetwork();
+            GameSessionManager.PartidaIniciada += MarcarPartidaEnCurso;
         }
 
         private void OnDisable()
         {
-            _cerrandoRed = false;
             DesuscribirEventosNetwork();
+            GameSessionManager.PartidaIniciada -= MarcarPartidaEnCurso;
         }
 
         private void OnDestroy()
         {
             DesuscribirEventosNetwork();
+            GameSessionManager.PartidaIniciada -= MarcarPartidaEnCurso;
         }
 
         private void Update()
         {
+            ActualizarAnuncioLan();
             if (_finTiempoLimiteConexion < 0f)
                 return;
 
@@ -116,36 +131,79 @@ namespace TDOM.Unity
             }
         }
 
+        private bool ReintentarDespuesDeCierreSiHaceFalta(Action reintentar)
+        {
+            var networkManager = NetworkManager.Singleton;
+            bool reinicioPendiente =
+                _cerrandoRed
+                || (networkManager != null && networkManager.ShutdownInProgress)
+                || (
+                    networkManager != null
+                    && networkManager.IsListening
+                    && !EstadoEsActivo(_status.Estado)
+                );
+            if (!reinicioPendiente)
+                return false;
+
+            if (_cerrandoRed)
+                StartCoroutine(EsperarCierreYReintentar(reintentar));
+            else
+            {
+                _cerrandoRed = true;
+                StartCoroutine(
+                    CerrarRedCoroutine(EstadoSesion.Desconectado, null, false, reintentar)
+                );
+            }
+            return true;
+        }
+
+        private IEnumerator EsperarCierreYReintentar(Action reintentar)
+        {
+            while (_cerrandoRed)
+                yield return null;
+            reintentar?.Invoke();
+        }
+
         private void SuscribirEventosNetwork()
         {
-            if (_isSubscribed || NetworkManager.Singleton == null)
+            var networkManager = NetworkManager.Singleton;
+            if (networkManager == null)
                 return;
 
-            NetworkManager.Singleton.OnClientConnectedCallback += HandleClientConnected;
-            NetworkManager.Singleton.OnClientDisconnectCallback += HandleClientDisconnected;
-            NetworkManager.Singleton.OnServerStarted += HandleServerStarted;
-            NetworkManager.Singleton.OnTransportFailure += HandleTransportFailure;
-            NetworkManager.Singleton.OnClientStarted += HandleClientStarted;
-            NetworkManager.Singleton.OnClientStopped += HandleClientStopped;
-            NetworkManager.Singleton.ConnectionApprovalCallback = HandleConnectionApproval;
-            _isSubscribed = true;
+            if (_networkManagerSuscrito == networkManager)
+            {
+                networkManager.ConnectionApprovalCallback = HandleConnectionApproval;
+                return;
+            }
+
+            DesuscribirEventosNetwork();
+
+            networkManager.OnClientConnectedCallback += HandleClientConnected;
+            networkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            networkManager.OnServerStarted += HandleServerStarted;
+            networkManager.OnTransportFailure += HandleTransportFailure;
+            networkManager.OnClientStarted += HandleClientStarted;
+            networkManager.OnClientStopped += HandleClientStopped;
+            networkManager.ConnectionApprovalCallback = HandleConnectionApproval;
+            _networkManagerSuscrito = networkManager;
         }
 
         private void DesuscribirEventosNetwork()
         {
-            if (!_isSubscribed || NetworkManager.Singleton == null)
+            var networkManager = _networkManagerSuscrito;
+            if (networkManager == null)
                 return;
 
-            NetworkManager.Singleton.OnClientConnectedCallback -= HandleClientConnected;
-            NetworkManager.Singleton.OnClientDisconnectCallback -= HandleClientDisconnected;
-            NetworkManager.Singleton.OnServerStarted -= HandleServerStarted;
-            NetworkManager.Singleton.OnTransportFailure -= HandleTransportFailure;
-            NetworkManager.Singleton.OnClientStarted -= HandleClientStarted;
-            NetworkManager.Singleton.OnClientStopped -= HandleClientStopped;
-            if (NetworkManager.Singleton.ConnectionApprovalCallback == HandleConnectionApproval)
-                NetworkManager.Singleton.ConnectionApprovalCallback = null;
+            networkManager.OnClientConnectedCallback -= HandleClientConnected;
+            networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            networkManager.OnServerStarted -= HandleServerStarted;
+            networkManager.OnTransportFailure -= HandleTransportFailure;
+            networkManager.OnClientStarted -= HandleClientStarted;
+            networkManager.OnClientStopped -= HandleClientStopped;
+            if (networkManager.ConnectionApprovalCallback == HandleConnectionApproval)
+                networkManager.ConnectionApprovalCallback = null;
             DesuscribirEventosEscena();
-            _isSubscribed = false;
+            _networkManagerSuscrito = null;
         }
 
         private void HandleConnectionApproval(
@@ -180,6 +238,8 @@ namespace TDOM.Unity
 
         public void OnCrearPartida()
         {
+            if (ReintentarDespuesDeCierreSiHaceFalta(OnCrearPartida))
+                return;
             if (!PrepararIntento(false))
                 return;
 
@@ -196,26 +256,30 @@ namespace TDOM.Unity
             if (transport != null)
             {
                 transport.ConnectionData.Address = "127.0.0.1";
-                transport.ConnectionData.Port = 7777;
+                transport.ConnectionData.Port = PuertoPartida;
                 transport.ConnectionData.ServerListenAddress = "0.0.0.0";
             }
             NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
             NetworkManager.Singleton.ConnectionApprovalCallback = HandleConnectionApproval;
             CambiarEstado(EstadoSesion.Conectando);
-            if (!NetworkManager.Singleton.StartHost())
+            Debug.Log("[ConnectionManager] Iniciando host en 0.0.0.0:7777.");
+            bool hostIniciado = NetworkManager.Singleton.StartHost();
+            Debug.Log($"[ConnectionManager] StartHost devolvió {hostIniciado}.");
+            if (!hostIniciado)
                 FallarIntento("No se pudo crear la partida.");
         }
 
         public void OnUnirse(string ip)
         {
-            if (!PrepararIntento(true))
-                return;
-
             if (!IPAddress.TryParse(ip, out _))
             {
                 FallarIntento("La dirección IP no es válida.");
                 return;
             }
+            if (ReintentarDespuesDeCierreSiHaceFalta(() => OnUnirse(ip)))
+                return;
+            if (!PrepararIntento(true))
+                return;
 
             if (NetworkManager.Singleton == null)
             {
@@ -230,20 +294,43 @@ namespace TDOM.Unity
             if (transport != null)
             {
                 transport.ConnectionData.Address = ip;
-                transport.ConnectionData.Port = 7777;
+                transport.ConnectionData.Port = PuertoPartida;
             }
 
             NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
             EstablecerLimite(tiempoLimiteCliente);
             CambiarEstado(EstadoSesion.Conectando);
-            if (!NetworkManager.Singleton.StartClient())
+            Debug.Log($"[ConnectionManager] Iniciando cliente hacia {ip}:{PuertoPartida}.");
+            bool clienteIniciado = NetworkManager.Singleton.StartClient();
+            Debug.Log($"[ConnectionManager] StartClient devolvió {clienteIniciado}.");
+            if (!clienteIniciado)
                 FallarIntento("No se pudo iniciar la conexión.");
+        }
+
+        private void ActualizarAnuncioLan()
+        {
+            if (_descubrimiento == null)
+                return;
+            var red = NetworkManager.Singleton;
+            bool anunciar =
+                red != null
+                && red.IsServer
+                && red.IsListening
+                && !_cerrandoRed
+                && JugadoresConectados() < ConnectionAccepted.MaximoJugadores;
+            _descubrimiento.EstablecerAnuncio(anunciar, PuertoPartida);
         }
 
         private bool PrepararIntento(bool comoCliente)
         {
             var networkManager = NetworkManager.Singleton;
-            if (_cerrandoRed || (networkManager != null && networkManager.IsListening))
+            if (
+                _cerrandoRed
+                || (
+                    networkManager != null
+                    && (networkManager.IsListening || networkManager.ShutdownInProgress)
+                )
+            )
             {
                 Debug.LogWarning(
                     "[ConnectionManager] Intento ignorado: la red está activa o cerrándose todavía."
@@ -251,6 +338,9 @@ namespace TDOM.Unity
                 return false;
             }
 
+            SuscribirEventosNetwork();
+            _clientesAprobadosPendientes.Clear();
+            _clientesEnSesion.Clear();
             _intentoComoCliente = comoCliente;
             DetenerTimeout();
             return true;
@@ -311,20 +401,61 @@ namespace TDOM.Unity
             CerrarRed(EstadoSesion.Cancelada, mostrarMensaje ? mensaje : null, false);
         }
 
-        private void CerrarRed(EstadoSesion estadoFinal, string mensaje, bool diferir)
+        private void CerrarRed(
+            EstadoSesion estadoFinal,
+            string mensaje,
+            bool diferir,
+            Action alCompletar = null
+        )
         {
             if (_cerrandoRed)
                 return;
 
             _cerrandoRed = true;
             DetenerTimeout();
-            StartCoroutine(CerrarRedCoroutine(estadoFinal, mensaje, diferir));
+            StartCoroutine(CerrarRedCoroutine(estadoFinal, mensaje, diferir, alCompletar));
+        }
+
+        private void CerrarRedPorConexionPerdida(string mensaje)
+        {
+            Action regresoAlMenu = _partidaEnCurso ? RegresoMenuPrincipal.Ejecutar : null;
+            CerrarRed(EstadoSesion.Error, mensaje, true, regresoAlMenu);
+        }
+
+        private void MarcarPartidaEnCurso() => _partidaEnCurso = true;
+
+        /// <summary>Cierra por completo la sesión antes de permitir volver a la pantalla de menú.</summary>
+        public void CerrarSesionParaVolverAlMenu(Action alCompletar)
+        {
+            if (_cerrandoRed)
+            {
+                StartCoroutine(EsperarCierreParaMenu(alCompletar));
+                return;
+            }
+
+            _cerrandoRed = true;
+            _intentoComoCliente = false;
+            DetenerTimeout();
+            if (_descubrimiento != null)
+            {
+                _descubrimiento.EstablecerAnuncio(false, PuertoPartida);
+                _descubrimiento.DetenerBusqueda();
+            }
+            StartCoroutine(CerrarRedCoroutine(EstadoSesion.Desconectado, null, false, alCompletar));
+        }
+
+        private IEnumerator EsperarCierreParaMenu(Action alCompletar)
+        {
+            while (_cerrandoRed)
+                yield return null;
+            alCompletar?.Invoke();
         }
 
         private IEnumerator CerrarRedCoroutine(
             EstadoSesion estadoFinal,
             string mensaje,
-            bool diferir
+            bool diferir,
+            Action alCompletar = null
         )
         {
             if (diferir)
@@ -359,12 +490,16 @@ namespace TDOM.Unity
             }
 
             _clientesAprobadosPendientes.Clear();
+            _clientesEnSesion.Clear();
             _cerrandoRed = false;
+            _intentoComoCliente = false;
+            _partidaEnCurso = false;
 
             OnJugadoresCambiado?.Invoke(0);
             CambiarEstado(estadoFinal);
             if (!string.IsNullOrWhiteSpace(mensaje))
                 OnConexionRechazada?.Invoke(mensaje);
+            alCompletar?.Invoke();
         }
 
         private static void DespawnGameFlow()
@@ -406,7 +541,12 @@ namespace TDOM.Unity
         private void HandleClientConnected(ulong clientId)
         {
             var networkManager = NetworkManager.Singleton;
+            Debug.Log(
+                $"[ConnectionManager] Cliente conectado: id={clientId}, local={networkManager.LocalClientId}, "
+                    + $"servidor={networkManager.IsServer}, total={networkManager.ConnectedClientsList.Count}."
+            );
             _clientesAprobadosPendientes.Remove(clientId);
+            _clientesEnSesion.Add(clientId);
             if (_cerrandoRed)
                 return;
 
@@ -430,10 +570,13 @@ namespace TDOM.Unity
         private void HandleClientDisconnected(ulong clientId)
         {
             _clientesAprobadosPendientes.Remove(clientId);
+            bool estabaEnSesion = _clientesEnSesion.Remove(clientId);
+            var networkManager = NetworkManager.Singleton;
+            Debug.LogWarning(
+                $"[ConnectionManager] Cliente desconectado: id={clientId}, motivo='{networkManager?.DisconnectReason}'."
+            );
             if (_cerrandoRed)
                 return;
-
-            var networkManager = NetworkManager.Singleton;
 
             if (clientId == networkManager.LocalClientId)
             {
@@ -456,13 +599,19 @@ namespace TDOM.Unity
                             motivo = "Partida en curso";
                     }
                     if (string.IsNullOrWhiteSpace(motivo))
-                        motivo = "Se perdió la conexión con la partida.";
-                    CerrarRed(EstadoSesion.Error, motivo, true);
+                        motivo = MensajeConexionPerdida;
+                    CerrarRedPorConexionPerdida(motivo);
                 }
                 else
                 {
-                    CerrarRed(EstadoSesion.Error, null, true);
+                    CerrarRedPorConexionPerdida(null);
                 }
+                return;
+            }
+
+            if (networkManager.IsServer && _partidaEnCurso && estabaEnSesion)
+            {
+                CerrarRedPorConexionPerdida(MensajeJugadorDesconectado);
                 return;
             }
 
@@ -499,12 +648,16 @@ namespace TDOM.Unity
                 return;
 
             if (_status.Estado == EstadoSesion.Conectando || _status.Estado == EstadoSesion.Listo)
-                CerrarRed(EstadoSesion.Error, "Se perdió la conexión con la partida.", true);
+                CerrarRedPorConexionPerdida(MensajeConexionPerdida);
         }
 
         private void DesuscribirEventosEscena()
         {
-            var escenas = NetworkManager.Singleton.SceneManager;
+            var networkManager =
+                _networkManagerSuscrito != null
+                    ? _networkManagerSuscrito
+                    : NetworkManager.Singleton;
+            var escenas = networkManager != null ? networkManager.SceneManager : null;
             if (escenas != null)
                 escenas.OnSceneEvent -= HandleSceneEvent;
         }
@@ -528,13 +681,14 @@ namespace TDOM.Unity
 
         private void HandleTransportFailure()
         {
+            Debug.LogError("[ConnectionManager] Unity Transport reportó un fallo de transporte.");
             if (_cerrandoRed)
                 return;
 
             if (_intentoComoCliente && _status.Estado == EstadoSesion.Conectando)
                 return;
 
-            CerrarRed(EstadoSesion.Error, "Falló la conexión de red.", true);
+            CerrarRedPorConexionPerdida("Falló la conexión de red.");
         }
 
         private void CambiarEstado(EstadoSesion nuevoEstado)
@@ -545,6 +699,42 @@ namespace TDOM.Unity
 
         public string GetLocalIPAddress()
         {
+            // En una conexión directa, Ethernet debe tener prioridad sobre Wi-Fi/VPN para
+            // mostrar la IP que el otro equipo puede alcanzar por el cable.
+            try
+            {
+                NetworkInterface[] interfaces = NetworkInterface.GetAllNetworkInterfaces();
+                foreach (var networkInterface in interfaces)
+                {
+                    if (
+                        networkInterface.NetworkInterfaceType != NetworkInterfaceType.Ethernet
+                        || networkInterface.OperationalStatus != OperationalStatus.Up
+                    )
+                        continue;
+
+                    foreach (var direccion in networkInterface.GetIPProperties().UnicastAddresses)
+                    {
+                        if (
+                            direccion.Address.AddressFamily == AddressFamily.InterNetwork
+                            && !IPAddress.IsLoopback(direccion.Address)
+                        )
+                        {
+                            string ipEthernet = direccion.Address.ToString();
+                            Debug.Log(
+                                $"[ConnectionManager] IP Ethernet para la partida: {ipEthernet}"
+                            );
+                            return ipEthernet;
+                        }
+                    }
+                }
+            }
+            catch (NetworkInformationException e)
+            {
+                Debug.LogWarning(
+                    $"[ConnectionManager] No se pudieron consultar interfaces Ethernet: {e.Message}"
+                );
+            }
+
             try
             {
                 using Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, 0);
@@ -557,6 +747,20 @@ namespace TDOM.Unity
             catch
             {
                 // Fallback si la red LAN no tiene conexión externa
+            }
+
+            foreach (var networkInterface in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (
+                    networkInterface.NetworkInterfaceType == NetworkInterfaceType.Ethernet
+                    && networkInterface.OperationalStatus != OperationalStatus.Up
+                )
+                {
+                    Debug.LogWarning(
+                        $"[ConnectionManager] El adaptador {networkInterface.Name} está desconectado; la IP mostrada será de otra interfaz."
+                    );
+                    break;
+                }
             }
 
             try

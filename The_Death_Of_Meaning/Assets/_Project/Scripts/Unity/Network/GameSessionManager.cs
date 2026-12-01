@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using TDOM.Gameplay;
 using TDOM.Gameplay.Core;
 using TDOM.Unity.Combat;
+using TDOM.Unity.Flow;
+using TDOM.Unity.Player;
 using TDOM.Unity.UI;
 using Unity.Netcode;
 using UnityEngine;
@@ -29,11 +32,16 @@ namespace TDOM.Unity
 
         [SerializeField]
         private Transform _spawnPointAyla;
+
+        [SerializeField]
+        private Transform _spawnPointZendreArena;
+
+        [SerializeField]
+        private Transform _spawnPointAylaArena;
         public NetworkList<PlayerSelectionState> Jugadores { get; private set; }
 
         public static event Action PartidaIniciada;
         public event Action OnJugadorDesconectado;
-        public event Action OnPartidaIniciada;
 
         public static event Action Spawned;
         public static event Action Despawned;
@@ -45,15 +53,26 @@ namespace TDOM.Unity
         private bool _partidaIniciada;
         private bool _cronometroActivo;
         private float _inicioCronometro;
+        private RecolectorMetricasPartida _recolectorMetricas;
 
         public bool PartidaIniciadaEnServidor => _partidaIniciada;
 
         private bool _reinicioVictoriaEnCurso;
 
+        [SerializeField]
+        private string _idCinematicaVictoria = "victoria";
+
+        private string _registroVictoriaPendiente;
+        private CinematicDirector _directorCinematicoVictoria;
+
+        [SerializeField]
+        private bool _mostrarBotonesDebugEnEditor;
+
         private void IniciarCronometro()
         {
             _inicioCronometro = Time.time;
             _cronometroActivo = true;
+            ObtenerRecolectorMetricas().Iniciar(NetworkManager);
             Debug.Log("[GameSessionManager] Cronómetro de partida iniciado.");
         }
 
@@ -63,23 +82,58 @@ namespace TDOM.Unity
                 return;
 
             float tiempoFinal = Mathf.Max(0f, Time.time - _inicioCronometro);
+            int fase = FaseActualJefe();
+            RegistroPartida registro = ObtenerRecolectorMetricas()
+                .Finalizar(ResultadoPartida.Victoria.ToString(), tiempoFinal, fase);
             PauseManager.Instance?.EstablecerResultadoDesdeServidor(ResultadoPartida.Victoria);
             LimpiarMinionsEnServidor();
             _cronometroActivo = false;
             Debug.Log($"[GameSessionManager] Partida terminada en {tiempoFinal:F1} segundos.");
-            MostrarVictoriaClientRpc(tiempoFinal);
+            _registroVictoriaPendiente = RecolectorMetricasPartida.Serializar(registro);
+            _directorCinematicoVictoria = FindFirstObjectByType<CinematicDirector>();
+            if (_directorCinematicoVictoria != null)
+            {
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada +=
+                    AlTerminarCinematicaVictoria;
+                if (_directorCinematicoVictoria.ReproducirFinal(_idCinematicaVictoria))
+                    return;
+
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -=
+                    AlTerminarCinematicaVictoria;
+                _directorCinematicoVictoria = null;
+                Debug.LogWarning(
+                    $"[GameSessionManager] No se encontró una cinemática final válida ('{_idCinematicaVictoria}' "
+                        + "o el video de BossfightEndingSequence); se abrirá victoria directamente."
+                );
+            }
+            MostrarVictoriaClientRpc(_registroVictoriaPendiente);
+            _registroVictoriaPendiente = null;
+        }
+
+        private void AlTerminarCinematicaVictoria()
+        {
+            if (_directorCinematicoVictoria != null)
+                _directorCinematicoVictoria.CinematicaFinalServidorTerminada -=
+                    AlTerminarCinematicaVictoria;
+            _directorCinematicoVictoria = null;
+            if (string.IsNullOrEmpty(_registroVictoriaPendiente))
+                return;
+            MostrarVictoriaClientRpc(_registroVictoriaPendiente);
+            _registroVictoriaPendiente = null;
         }
 
         [Rpc(SendTo.ClientsAndHost)]
-        private void MostrarVictoriaClientRpc(float tiempoFinal)
+        private void MostrarVictoriaClientRpc(string registroJson)
         {
+            RegistroPartida registro = RecolectorMetricasPartida.Deserializar(registroJson);
+            GlobalGameManager.Instance?.DetenerMusicaPartida();
             var ui = UiManager.Instance;
 
             void MostrarVictoria()
             {
-                ui?.CloseWindow(WindowsIds.GamePlayUI);
+                ui?.CloseGameplayWindow();
                 ui?.ShowWindow("victoriaui");
-                (ui?.GetWindow("victoriaui") as VictoriaUI)?.MostrarTiempoFinal(tiempoFinal);
+                (ui?.GetWindow("victoriaui") as VictoriaUI)?.MostrarRegistro(registro);
             }
 
             var transicion = ui?.TransitionManager;
@@ -207,7 +261,7 @@ namespace TDOM.Unity
             }
         }
 
-        private void VerificarInicioPartida()
+        private void VerificarInicioPartida(bool enArena = false)
         {
             if (!_seleccion.PuedeIniciar || _inicioPartidaEnProceso)
                 return;
@@ -216,14 +270,19 @@ namespace TDOM.Unity
 
             foreach (var jugador in Jugadores)
             {
-                // Un RPC de listo repetido nunca debe crear un segundo PlayerRoot para el mismo cliente.
                 if (BuscarJugadorSpawneado(jugador.ClientId) != null)
                     continue;
 
                 var (prefab, spawnPoint) = jugador.Character switch
                 {
-                    CharacterIds.Zendre => (_prefabZendre, _spawnPointZendre),
-                    CharacterIds.Ayla => (_prefabAyla, _spawnPointAyla),
+                    CharacterIds.Zendre => (
+                        _prefabZendre,
+                        PuntoDeSpawn(_spawnPointZendre, _spawnPointZendreArena, enArena)
+                    ),
+                    CharacterIds.Ayla => (
+                        _prefabAyla,
+                        PuntoDeSpawn(_spawnPointAyla, _spawnPointAylaArena, enArena)
+                    ),
                     _ => (null, null),
                 };
 
@@ -255,33 +314,6 @@ namespace TDOM.Unity
                 player.EnviarSpawnInicial(spawnPoint.position, spawnPoint.rotation);
             }
 
-            if (_prefabArek == null)
-            {
-                Debug.LogError(
-                    "No se puede iniciar: falta asignar el prefab de Arek en GameSessionManager."
-                );
-            }
-            else if (!HayJefeSpawneadoEnRed())
-            {
-                Vector3 posArek =
-                    _puntoSpawnArek != null ? _puntoSpawnArek.position : new Vector3(0f, 0f, 10f);
-                Quaternion rotArek =
-                    _puntoSpawnArek != null ? _puntoSpawnArek.rotation : Quaternion.identity;
-                var goArek = Instantiate(_prefabArek, posArek, rotArek);
-                var networkObjectArek = goArek.GetComponent<NetworkObject>();
-                if (networkObjectArek == null)
-                {
-                    Debug.LogError("El prefab de Arek no tiene NetworkObject.");
-                    Destroy(goArek);
-                }
-                else
-                {
-                    networkObjectArek.Spawn();
-                    Debug.Log(
-                        $"[SPAWN][SERVER] Arek creado. id={networkObjectArek.NetworkObjectId}, posición={posArek}"
-                    );
-                }
-            }
             _inicioPartidaEnProceso = false;
             if (!_partidaIniciada)
             {
@@ -294,6 +326,37 @@ namespace TDOM.Unity
                 _inicioPartidaNotificado = true;
                 IniciarPartidaClientRpc();
             }
+        }
+
+        private static Transform PuntoDeSpawn(Transform inicio, Transform arena, bool enArena) =>
+            enArena && arena != null ? arena : inicio;
+
+        public void SpawnBossForEncounter()
+        {
+            if (!IsServer || HayJefeSpawneadoEnRed())
+                return;
+            if (_prefabArek == null)
+            {
+                Debug.LogError("No se puede iniciar la presentación: falta el prefab de Arek.");
+                return;
+            }
+
+            Vector3 posicion =
+                _puntoSpawnArek != null ? _puntoSpawnArek.position : new Vector3(0f, 0f, 10f);
+            Quaternion rotacion =
+                _puntoSpawnArek != null ? _puntoSpawnArek.rotation : Quaternion.identity;
+            var jefe = Instantiate(_prefabArek, posicion, rotacion);
+            var networkObject = jefe.GetComponent<NetworkObject>();
+            if (networkObject == null)
+            {
+                Debug.LogError("El prefab de Arek no tiene NetworkObject.");
+                Destroy(jefe);
+                return;
+            }
+            networkObject.Spawn();
+            Debug.Log(
+                $"[SPAWN][SERVER] Arek creado para presentación. id={networkObject.NetworkObjectId}, posición={posicion}"
+            );
         }
 
         public void SolicitarReinicioDePartida()
@@ -330,9 +393,11 @@ namespace TDOM.Unity
             {
                 if (IsServer)
                 {
-                    ReiniciarPartidaDesdePausa();
+                    ReiniciarPartidaDesdePausa(false);
                     _reinicioVictoriaEnCurso = false;
                 }
+
+                GlobalGameManager.Instance?.ReproducirMusicaTutorial();
 
                 return;
             }
@@ -341,15 +406,14 @@ namespace TDOM.Unity
                 () =>
                 {
                     if (IsServer)
-                        ReiniciarPartidaDesdePausa();
-
-                    // La carga ya cubre la pantalla; podemos cambiar la ventana debajo.
+                        ReiniciarPartidaDesdePausa(false);
                     UiManager.Instance?.CloseWindow("victoriaui");
                     UiManager.Instance?.CloseWindow(WindowsIds.RetryPopUpUI);
                     (UiManager.Instance?.GetWindow(WindowsIds.PausaUI) as PausaUI)?.SetPopupActivo(
                         false
                     );
-                    UiManager.Instance?.ShowWindow(WindowsIds.GamePlayUI);
+                    UiManager.Instance?.ShowGameplayWindow();
+                    GlobalGameManager.Instance?.ReproducirMusicaTutorial();
                 },
                 () =>
                 {
@@ -378,13 +442,30 @@ namespace TDOM.Unity
             return false;
         }
 
-        public void ReiniciarPartidaDesdePausa()
+        public void ReiniciarPartidaDesdePausa(bool reanudarEnArena)
         {
             if (!IsServer || _inicioPartidaEnProceso || !_seleccion.PuedeIniciar)
                 return;
 
+            var arena = ArenaEncounterNetwork.Instance;
+            if (!reanudarEnArena)
+                arena?.OlvidarPuntoControlServidor();
+            reanudarEnArena &= arena != null && arena.PuntoControlCombate.Value;
+            arena?.ReiniciarServidor();
+
+            foreach (var objeto in NetworkManager.SpawnManager.SpawnedObjectsList)
+            {
+                if (objeto != null && objeto.TryGetComponent(out ParedMeleeAyla pared))
+                    pared.RestaurarAlReiniciarPartida();
+                if (objeto != null && objeto.TryGetComponent(out DianaDisparoZendre diana))
+                    diana.RestaurarAlReiniciarPartida();
+                if (objeto != null && objeto.TryGetComponent(out SelloSaltoJugador sello))
+                    sello.RestaurarAlReiniciarPartida();
+            }
+
             PauseManager.Instance?.RestablecerResultadoDesdeServidor();
             LimpiarMinionsEnServidor();
+            DespawnearJefesEnServidor();
             _inicioPartidaEnProceso = true;
             var objetosSpawneados = new List<NetworkObject>(
                 NetworkManager.SpawnManager.SpawnedObjectsList
@@ -395,20 +476,41 @@ namespace TDOM.Unity
                     continue;
 
                 bool esJugador = objeto.TryGetComponent(out TDOM.Unity.Player.PlayerRoot _);
-                bool esJefe = objeto.TryGetComponent(out BossController _);
                 bool esAtaque = objeto.TryGetComponent(out AtaqueArekBase _);
                 bool esAncla = objeto.TryGetComponent(out Ancla _);
                 bool esProyectil = objeto.TryGetComponent(out Proyectil _);
-                if (esJugador || esJefe || esAtaque || esAncla || esProyectil)
+                if (esJugador || esAtaque || esAncla || esProyectil)
                     objeto.Despawn(true);
             }
 
             _inicioPartidaEnProceso = false;
-            VerificarInicioPartida();
+            VerificarInicioPartida(reanudarEnArena);
+            if (reanudarEnArena)
+                arena.ReanudarCombateServidor();
             IniciarCronometro();
         }
 
-        // TW-278: al ganar, perder o reiniciar no deben quedar minions ni orbes de la partida.
+        private void DespawnearJefesEnServidor()
+        {
+            if (!IsServer || NetworkManager?.SpawnManager == null)
+                return;
+
+            var objetos = new List<NetworkObject>(NetworkManager.SpawnManager.SpawnedObjectsList);
+            int despawneados = 0;
+            foreach (var objeto in objetos)
+            {
+                if (
+                    objeto == null
+                    || !objeto.IsSpawned
+                    || !objeto.TryGetComponent(out BossController _)
+                )
+                    continue;
+                objeto.Despawn(true);
+                despawneados++;
+            }
+            Debug.Log($"[GameSessionManager] Jefes despawneados al reiniciar: {despawneados}.");
+        }
+
         private void LimpiarMinionsEnServidor()
         {
             if (!IsServer || NetworkManager == null || NetworkManager.SpawnManager == null)
@@ -416,20 +518,16 @@ namespace TDOM.Unity
 
             PowerUpsSpawnController.LimpiarEnServidor();
 
-            // Snapshot: despawnear modifica SpawnedObjectsList.
             var objetosSpawneados = new List<NetworkObject>(
                 NetworkManager.SpawnManager.SpawnedObjectsList
             );
 
-            // Vaciar también el registro del jefe para no conservar referencias a columnas
-            // que ya no existen (la limpieza es inmediata incluso tras victoria o derrota).
             foreach (var objeto in objetosSpawneados)
             {
                 if (objeto != null && objeto.TryGetComponent(out AtaquesArek ataques))
                     ataques.LimpiarColumnasEnServidor();
             }
 
-            // Limpieza de respaldo para columnas que hayan quedado fuera del registro del jefe.
             objetosSpawneados = new List<NetworkObject>(
                 NetworkManager.SpawnManager.SpawnedObjectsList
             );
@@ -443,7 +541,6 @@ namespace TDOM.Unity
                     objeto.Despawn(true);
             }
 
-            // Se busca primero y se limpia después: despawnear modifica SpawnedObjectsList.
             MinionSpawner spawner = null;
             foreach (var objeto in NetworkManager.SpawnManager.SpawnedObjectsList)
             {
@@ -452,6 +549,7 @@ namespace TDOM.Unity
             }
 
             spawner?.LimpiarTodos();
+            SniperMinionSpawner.LimpiarTodos();
         }
 
         public void PrepararSalidaAlMenu() => _cerrandoSesionPorSalida = true;
@@ -479,16 +577,13 @@ namespace TDOM.Unity
         private void IniciarPartidaClientRpc()
         {
             PartidaIniciada?.Invoke();
-            OnPartidaIniciada?.Invoke();
-
-            if (TDOM.Unity.Audio.AudioManager.Instance != null)
-            {
-                TDOM.Unity.Audio.AudioManager.Instance.Play("battle");
-            }
 
             if (UiManager.Instance != null)
             {
-                UiManager.Instance.SwitchWindow(WindowsIds.ChSelectionUI, WindowsIds.GamePlayUI);
+                UiManager.Instance.CloseWindow(WindowsIds.ConnectionMenuUI);
+                UiManager.Instance.CloseWindow(WindowsIds.CancelHostUI);
+                UiManager.Instance.CloseWindow(WindowsIds.ChSelectionUI);
+                UiManager.Instance.ShowGameplayWindow();
             }
         }
 
@@ -497,23 +592,30 @@ namespace TDOM.Unity
             if (!IsServer || !_cronometroActivo)
                 return;
 
+            float tiempoFinal = Mathf.Max(0f, Time.time - _inicioCronometro);
+            RegistroPartida registro = ObtenerRecolectorMetricas()
+                .Finalizar(ResultadoPartida.Derrota.ToString(), tiempoFinal, fase);
             _cronometroActivo = false;
             PauseManager.Instance?.EstablecerResultadoDesdeServidor(ResultadoPartida.Derrota);
             LimpiarMinionsEnServidor();
-            Debug.Log($"[GameSessionManager] Derrota registrada en la fase {fase}.");
-            MostrarDerrotaClientRpc(fase);
+            Debug.Log(
+                $"[GameSessionManager] Derrota registrada en la fase {fase} tras {tiempoFinal:F1} segundos."
+            );
+            MostrarDerrotaClientRpc(RecolectorMetricasPartida.Serializar(registro));
         }
 
         [Rpc(SendTo.ClientsAndHost)]
-        private void MostrarDerrotaClientRpc(int fase)
+        private void MostrarDerrotaClientRpc(string registroJson)
         {
+            RegistroPartida registro = RecolectorMetricasPartida.Deserializar(registroJson);
+            GlobalGameManager.Instance?.DetenerMusicaPartida();
             var ui = UiManager.Instance;
 
             void MostrarDerrota()
             {
-                ui?.CloseWindow(WindowsIds.GamePlayUI);
+                ui?.CloseGameplayWindow();
                 ui?.ShowWindow(WindowsIds.DerrotaUI);
-                (ui?.GetWindow(WindowsIds.DerrotaUI) as DerrotaUI)?.MostrarFaseJefe(fase);
+                (ui?.GetWindow(WindowsIds.DerrotaUI) as DerrotaUI)?.MostrarRegistro(registro);
             }
 
             var transicion = ui?.TransitionManager;
@@ -526,7 +628,13 @@ namespace TDOM.Unity
 #if UNITY_EDITOR
         private void OnGUI()
         {
-            if (!IsSpawned || !IsServer || !IsHost || !_inicioPartidaNotificado)
+            if (
+                !_mostrarBotonesDebugEnEditor
+                || !IsSpawned
+                || !IsServer
+                || !IsHost
+                || !_inicioPartidaNotificado
+            )
                 return;
 
             if (GUI.Button(new Rect(20, 20, 220, 40), "DEBUG: Mostrar victoria"))
@@ -541,9 +649,7 @@ namespace TDOM.Unity
         {
             if (!IsServer || !_inicioPartidaNotificado)
                 return;
-
-            PauseManager.Instance?.EstablecerResultadoDesdeServidor(ResultadoPartida.Victoria);
-            MostrarVictoriaDebugClientRpc();
+            FinalizarPartidaDesdeServidor();
         }
 
         [Rpc(SendTo.Server)]
@@ -556,25 +662,21 @@ namespace TDOM.Unity
             int fase = jefe != null ? jefe.Fase.Value : 1;
             FinalizarPartidaPorDerrotaDesdeServidor(fase);
         }
-
-        [Rpc(SendTo.ClientsAndHost)]
-        private void MostrarVictoriaDebugClientRpc()
-        {
-            var ui = UiManager.Instance;
-
-            void MostrarVictoria()
-            {
-                ui?.CloseWindow(WindowsIds.GamePlayUI);
-                ui?.ShowWindow("victoriaui");
-            }
-
-            var transicion = ui?.TransitionManager;
-
-            if (transicion != null)
-                transicion.EjecutarAccionConCarga(MostrarVictoria);
-            else
-                MostrarVictoria();
-        }
 #endif
+
+        private RecolectorMetricasPartida ObtenerRecolectorMetricas()
+        {
+            if (_recolectorMetricas == null)
+                _recolectorMetricas = GetComponent<RecolectorMetricasPartida>();
+            if (_recolectorMetricas == null)
+                _recolectorMetricas = gameObject.AddComponent<RecolectorMetricasPartida>();
+            return _recolectorMetricas;
+        }
+
+        private int FaseActualJefe()
+        {
+            var jefe = FindAnyObjectByType<BossController>();
+            return jefe != null ? jefe.Fase.Value : 1;
+        }
     }
 }
