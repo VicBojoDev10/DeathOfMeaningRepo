@@ -163,21 +163,11 @@ namespace TDOM.Unity.Combat
 
                 reasignados[i] = nuevo;
                 ref OjoPintable pintable = ref _pintables[i];
-                pintable.Render = nuevo;
-                pintable.Normal = null;
-                pintable.ConBorde = null;
-                pintable.Destruido = null;
-                pintable.Actual = null;
-                pintable.IndiceMaterial =
-                    nuevo.sharedMaterials.Length > _indiceMaterialGlow ? _indiceMaterialGlow : -1;
-                if (pintable.IndiceMaterial >= 0)
-                    PrepararMateriales(
-                        ref pintable,
-                        _materialBorde,
-                        _materialAura,
-                        _materialDestruido
-                    );
+                if (pintable.IndiceMaterial < 0)
+                    continue;
 
+                pintable.Render = nuevo;
+                pintable.Actual = null;
                 ActualizarMateriales(i);
                 PintarColor(i);
             }
